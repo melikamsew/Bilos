@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Favicon and App Icons -->
+    <link rel="apple-touch-icon" sizes="57x57" href="icons/apple-icon-57x57.png">
+    <link rel="apple-touch-icon" sizes="60x60" href="icons/apple-icon-60x60.png">
+    <link rel="apple-touch-icon" sizes="72x72" href="icons/apple-icon-72x72.png">
+    <link rel="apple-touch-icon" sizes="76x76" href="icons/apple-icon-76x76.png">
+    <link rel="apple-touch-icon" sizes="114x114" href="icons/apple-icon-114x114.png">
+    <link rel="apple-touch-icon" sizes="120x128" href="icons/apple-icon-120x128.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="icons/apple-icon-144x144.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="188x188" href="icons/apple-icon-188x188.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/android-icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Microsoft-specific meta tags (corrected) -->
+    <meta name="msapplication-TileColor" content="#ffffff">
+    <meta name="msapplication-TileImage" content="icons/ms-icon-144x144.png">
+    <meta name="theme-color" content="#ffffff">
+
+    <!-- Other PWA meta tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CCTV Reports">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CCTV Operator Report</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --primary-dark: #0056b3;
+            --secondary-color: #28a745;
+            --accent-color: #dc3545;
+            --bg-light: #f4f7f9;
+            --bg-dark: #eef2f5;
+            --text-color: #333;
+            --border-color: #d4e0e8;
+            --card-bg: #fff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #009870;
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+       .header-fixed {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: var(--gradient-primary);
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 10px 0;
+        }
+
+        h1 {
+            color: #FFA500;
+            text-align: center;
+            font-style: italic;
+            margin: 0;
+            font-weight: 1500;
+            font-size: 4.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .login-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .error-message {
+            color: var(--accent-color);
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .success-message {
+            color: var(--secondary-color);
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .developer-info {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 16px;
+            font-style: italic;
+            color: #cf9019;
+        }
+
+        .developer-name {
+            display: inline-block;
+            transition: transform 0.9s ease-in-out;
+        }
+        .developer-name:hover {
+            animation: bounce 0.9s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+        
+        .demo-credentials {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .demo-credentials h3 {
+            margin-top: 0;
+            color: #555;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+     <div class="header-fixed">
+         <h1>Bilo'S CCTV Report System</h1>
+    </div>
+    
+    <div class="login-container">
+        <div class="login-card">
+           
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter your username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="login-btn" id="login-btn">Login</button>
+                <div id="error-message" class="error-message"></div>
+                <div id="success-message" class="success-message"></div>
+            </form>
+    
+        </div>
+    </div>
+
+    <script>
+        // Simple authentication system (fallback when Firebase Auth is not configured)
+        const VALID_CREDENTIALS = {
+            'admin': 'CCTV123',
+            'operator': 'Bilos123',
+            'user': 'user123'
+        };
+
+        // Check if user is already logged in
+        if (localStorage.getItem('cctv_loggedIn') === 'true') {
+            window.location.href = 'index.html';
+        }
+
+        // Handle login form submission
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorElement = document.getElementById('error-message');
+            const successElement = document.getElementById('success-message');
+            const loginBtn = document.getElementById('login-btn');
+            
+            // Clear previous messages
+            errorElement.textContent = '';
+            successElement.textContent = '';
+            
+            // Show loading state
+            loginBtn.innerHTML = '<span class="loading"></span> Logging in...';
+            loginBtn.disabled = true;
+            
+            // Simulate network delay
+            setTimeout(() => {
+                // Check credentials
+                if (VALID_CREDENTIALS[username] && VALID_CREDENTIALS[username] === password) {
+                    // Successful login
+                    successElement.textContent = 'Login successful!';
+                    
+                    // Store login state
+                    localStorage.setItem('cctv_loggedIn', 'true');
+                    localStorage.setItem('cctv_username', username);
+                    
+                    // Redirect after a short delay
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1000);
+                } else {
+                    // Failed login
+                    errorElement.textContent = 'Invalid username or password. Please try again.';
+                    
+                    // Restore button state
+                    loginBtn.textContent = 'Login';
+                    loginBtn.disabled = false;
+                }
+            }, 1000); // Simulate 1 second network delay
+        });
+
+        // Try to initialize Firebase if it's available (optional)
+        function tryInitializeFirebase() {
+            if (typeof firebase !== 'undefined') {
+                try {
+                    const firebaseConfig = {
+                        apiKey: "AIzaSyDcXzh-Fa-6qkSc4vnpzMppR0fR-qZMR5g",
+                        authDomain: "cctv-report.firebaseapp.com",
+                        projectId: "cctv-report",
+                        storageBucket: "cctv-report.firebasestorage.app",
+                        messagingSenderId: "828222003965",
+                        appId: "1:828222003965:web:1a11f1d3a5a4913da17c94",
+                        measurementId: "G-GT4P1P08VS"
+                    };
+                    
+                    firebase.initializeApp(firebaseConfig);
+                    console.log("Firebase initialized successfully");
+                } catch (error) {
+                    console.log("Firebase initialization failed, using fallback authentication");
+                }
+            }
+        }
+        
+        // Try to initialize Firebase
+        tryInitializeFirebase();
+        
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                // Use correct path to service worker
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                        
+                        // Check if service worker is actually controlling the page
+                        if (navigator.serviceWorker.controller) {
+                            console.log('Service worker is controlling the page');
+                        } else {
+                            console.log('Service worker registered but not controlling the page');
+                        }
+                    })
+                    .catch(function(error) {
+                        console.log('ServiceWorker registration failed: ', error);
+                        // Create a basic service worker if it doesn't exist
+                        createBasicServiceWorker();
+                    });
+            });
+        }
+
+        // Function to create a basic service worker if it doesn't exist
+        function createBasicServiceWorker() {
+            // Simple service worker code
+            const swContent = `
+                const CACHE_NAME = 'cctv-report-fallback';
+                self.addEventListener('install', event => {
+                    self.skipWaiting();
+                });
+                self.addEventListener('fetch', event => {
+                    event.respondWith(fetch(event.request).catch(() => {
+                        return caches.match(event.request).then(response => {
+                            return response || caches.match('/index.html');
+                        });
+                    }));
+                });
+            `;
+            
+            // Create a Blob with the service worker content
+            const blob = new Blob([swContent], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(blob);
+            
+            // Register the blob-based service worker
+            navigator.serviceWorker.register(swURL)
+                .then(registration => {
+                    console.log('Fallback ServiceWorker registration successful with scope: ', registration.scope);
+                })
+                .catch(error => {
+                    console.log('Fallback ServiceWorker registration failed: ', error);
+                });
+        }
+
+        // Handle app installation
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            
+            // Show custom install button
+            showInstallButton();
+        });
+
+        function showInstallButton() {
+            // Create or show install button
+            let installButton = document.getElementById('install-button');
+            if (!installButton) {
+                installButton = document.createElement('button');
+                installButton.id = 'install-button';
+                installButton.textContent = 'Install App';
+                installButton.style.cssText = 'position: fixed; bottom: 20px; right: 20px; z-index: 1000; padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 5px; box-shadow: 0 2px 10px rgba(0,0,0,0.2);';
+                installButton.addEventListener('click', installApp);
+                document.body.appendChild(installButton);
+            } else {
+                installButton.style.display = 'block';
+            }
+        }
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    } else {
+                        console.log('User dismissed the install prompt');
+                    }
+                    deferredPrompt = null;
+                    
+                    // Hide the install button
+                    const installButton = document.getElementById('install-button');
+                    if (installButton) {
+                        installButton.style.display = 'none';
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

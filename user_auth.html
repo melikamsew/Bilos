@@ -1,0 +1,469 @@
+// PDF Export - Fixed column cutting issue
+document.getElementById('export-pdf-btn').onclick = async function() {
+    const exportBtn = document.getElementById('export-pdf-btn');
+    const originalText = exportBtn.innerHTML;
+    exportBtn.innerHTML = '<span class="loading"></span> Exporting...';
+    exportBtn.disabled = true;
+    
+    try {
+        const username = localStorage.getItem('cctv_display_username');
+        const userId = localStorage.getItem('cctv_display_userid');
+        
+        trackUserAction('PDF_EXPORT', username, { 
+            timestamp: new Date().toISOString(),
+            userId: userId
+        });
+        window.jsPDF = window.jspdf.jsPDF;
+        const doc = new jsPDF('p', 'pt', 'a4');
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        
+        let yPosition = 50;
+        
+        // Add title with styling
+        doc.setFontSize(20);
+        doc.setTextColor(255, 165, 0); // Orange
+        doc.setFont(undefined, 'bold');
+        doc.text("Bilo'S CCTV Reports", pageWidth / 2, yPosition, { align: "center" });
+        yPosition += 40;
+        
+        // Get current filtered reports
+        const period = document.querySelector('button.active').getAttribute('data-period');
+        const branch = document.getElementById('branch-filter').value;
+        const status = document.getElementById('status-filter').value;
+        const shift = document.getElementById('shift-filter').value;
+        const sender = document.getElementById('sender-filter').value;
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+        
+        const reports = getFilteredReports(period, branch, status, shift, sender, startDate, endDate);
+        
+        if (reports.length === 0) {
+            doc.setFontSize(14);
+            doc.setTextColor(100, 100, 100);
+            doc.text("No reports found.", pageWidth / 2, yPosition, { align: "center" });
+        } else {
+            // Check if we're showing summary table or reports
+            const isSummaryView = document.getElementById('summary-table').style.display !== 'none';
+            
+            if (isSummaryView) {
+                // Export summary table data
+                const consolidatedStatus = calculateConsolidatedStatus(reports, branch);
+                
+                if (Object.keys(consolidatedStatus).length > 0) {
+                    // Summary table header with equal column spacing
+                    doc.setFillColor(248, 249, 250);
+                    doc.rect(40, yPosition - 8, pageWidth - 80, 15, 'F');
+                    
+                    doc.setFontSize(12);
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFont(undefined, 'bold');
+                    
+                    // Equal column spacing
+                    const colWidth = (pageWidth - 100) / 5; // 5 columns with equal width
+                    doc.text("Branch", 50, yPosition);
+                    doc.text("Total", 50 + colWidth, yPosition);
+                    doc.text("Online", 50 + (colWidth * 2), yPosition);
+                    doc.text("Offline", 50 + (colWidth * 3), yPosition);
+                    doc.text("Breakdown", 50 + (colWidth * 4), yPosition);
+                    yPosition += 20;
+                    
+                    doc.setFont(undefined, 'normal');
+                    doc.setFontSize(10);
+                    
+                    // Summary table rows
+                    for (const branchName in consolidatedStatus) {
+                        if (yPosition > pageHeight - 30) {
+                            doc.addPage();
+                            yPosition = 50;
+                            // Re-add table header on new page
+                            doc.setFillColor(248, 249, 250);
+                            doc.rect(40, yPosition - 8, pageWidth - 80, 15, 'F');
+                            doc.setFont(undefined, 'bold');
+                            doc.setFontSize(12);
+                            doc.text("Branch", 50, yPosition);
+                            doc.text("Total", 50 + colWidth, yPosition);
+                            doc.text("Online", 50 + (colWidth * 2), yPosition);
+                            doc.text("Offline", 50 + (colWidth * 3), yPosition);
+                            doc.text("Breakdown", 50 + (colWidth * 4), yPosition);
+                            yPosition += 20;
+                            doc.setFont(undefined, 'normal');
+                            doc.setFontSize(10);
+                        }
+                        
+                        const statusList = Object.values(consolidatedStatus[branchName].cameras);
+                        const offlineCount = statusList.filter(s => isCameraOffline(s)).length;
+                        const onlineCount = statusList.length - offlineCount;
+                        
+                        let problemCounts = {};
+                        statusList.filter(s => isCameraOffline(s)).forEach(problem => {
+                            problemCounts[problem] = (problemCounts[problem] || 0) + 1;
+                        });
+                        
+                        let breakdownHtml = Object.entries(problemCounts).map(([problem, count]) => `${problem}: ${count}`).join(', ');
+                        if (breakdownHtml === '') breakdownHtml = 'None';
+                        
+                        // Branch row
+                        doc.text(branchName, 50, yPosition);
+                        doc.text(consolidatedStatus[branchName].total_cameras.toString(), 50 + colWidth, yPosition);
+                        
+                        // Online count in green
+                        doc.setTextColor(40, 167, 69);
+                        doc.text(onlineCount.toString(), 50 + (colWidth * 2), yPosition);
+                        
+                        // Offline count in red
+                        doc.setTextColor(220, 53, 69);
+                        doc.text(offlineCount.toString(), 50 + (colWidth * 3), yPosition);
+                        
+                        // Breakdown - handle long text with auto-widening
+                        doc.setTextColor(0, 0, 0);
+                        const maxBreakdownWidth = colWidth - 20; // Slightly less than column width
+                        const breakdownLines = doc.splitTextToSize(breakdownHtml, maxBreakdownWidth);
+                        
+                        for (let i = 0; i < breakdownLines.length; i++) {
+                            doc.text(breakdownLines[i], 50 + (colWidth * 4), yPosition + (i * 12));
+                        }
+                        yPosition += Math.max(20, breakdownLines.length * 12);
+                    }
+                }
+            } else {
+                // Export detailed reports with FIXED column cutting issue
+                for (const report of reports) {
+                    // Check if we need a new page
+                    if (yPosition > pageHeight - 150) {
+                        doc.addPage();
+                        yPosition = 50;
+                    }
+                    
+                    // Report Header
+                    doc.setFillColor(240, 248, 255);
+                    doc.rect(30, yPosition - 15, pageWidth - 60, 35, 'F');
+                    
+                    // Report title on left
+                    doc.setFontSize(14);
+                    doc.setTextColor(46, 139, 87);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(`${capitalize(report.period)} Report`, 40, yPosition);
+                    
+                    // Date, Shift, Sender on right with SPECIFIED COLORS
+                    doc.setFontSize(10);
+                    
+                    // Date in #007bff (Blue)
+                    doc.setTextColor(0, 123, 255);
+                    doc.text(`Date: ${formatDate(report.timestamp)}`, pageWidth - 150, yPosition);
+                    
+                    // Shift in #ffc107 (Yellow)
+                    doc.setTextColor(255, 193, 10);
+                    doc.text(`Shift: ${report.shift}`, pageWidth - 150, yPosition + 12);
+                    
+                    // Sender in #28a745 (Green)
+                    doc.setTextColor(40, 167, 69);
+                    doc.text(`Sender: ${report.sender}`, pageWidth - 150, yPosition + 24);
+                    
+                    yPosition += 35;
+                    
+                    doc.setFontSize(10);
+                    doc.setTextColor(0, 0, 0);
+                    
+                    // Branch data
+                    for (const branchData of report.data) {
+                        if (yPosition > pageHeight - 100) {
+                            doc.addPage();
+                            yPosition = 50;
+                        }
+                        
+                        // Branch header with BLUE COLOR
+                        doc.setFont(undefined, 'bold');
+                        doc.setTextColor(0, 123, 255);
+                        doc.setFontSize(12);
+                        
+                        const branchName = branchData.branch;
+                        doc.text(branchName, 50, yPosition);
+                        
+                        // Calculate the width of the branch name to position subscript
+                        const branchNameWidth = doc.getTextWidth(branchName);
+                        const subscriptStartX = 50 + branchNameWidth - (2 * 3.5);
+                        
+                        // Total Cameras as subscript
+                        doc.setFont(undefined, 'normal');
+                        doc.setTextColor(100, 100, 100);
+                        doc.setFontSize(8);
+                        doc.text(`Total Cameras: ${branchData.total_cameras}`, subscriptStartX, yPosition + 10);
+                        
+                        yPosition += 20;
+                        
+                        // FIXED: Calculate dynamic column widths with proper available space calculation
+                        const tableStartX = 50;
+                        const tableEndX = pageWidth - 50;
+                        const availableWidth = tableEndX - tableStartX;
+                        const columnGap = 20; // Equal gap between all columns
+                        
+                        // Minimum column widths
+                        let minCameraWidth = 80;
+                        let minStatusWidth = 100;
+                        let minDateTimeWidth = 120;
+                        let minRemarkWidth = 150;
+                        
+                        // Calculate required widths based on content
+                        let requiredCameraWidth = minCameraWidth;
+                        let requiredStatusWidth = minStatusWidth;
+                        let requiredDateTimeWidth = minDateTimeWidth;
+                        let requiredRemarkWidth = minRemarkWidth;
+                        
+                        branchData.cameras.forEach(camera => {
+                            const cameraWidth = doc.getTextWidth(camera.name || "") + 10;
+                            const statusWidth = doc.getTextWidth(camera.problem || "") + 10;
+                            const dateTimeWidth = doc.getTextWidth(camera.problem_time ? new Date(camera.problem_time).toLocaleString() : "-") + 10;
+                            const remarkWidth = doc.getTextWidth(camera.remark || "-") + 10;
+                            
+                            requiredCameraWidth = Math.max(requiredCameraWidth, cameraWidth);
+                            requiredStatusWidth = Math.max(requiredStatusWidth, statusWidth);
+                            requiredDateTimeWidth = Math.max(requiredDateTimeWidth, dateTimeWidth);
+                            requiredRemarkWidth = Math.max(requiredRemarkWidth, remarkWidth);
+                        });
+                        
+                        // Calculate total required width
+                        const totalRequiredWidth = requiredCameraWidth + requiredStatusWidth + requiredDateTimeWidth + requiredRemarkWidth + (3 * columnGap);
+                        
+                        // If content fits within available width, use required widths
+                        // Otherwise, scale down proportionally
+                        let actualCameraWidth, actualStatusWidth, actualDateTimeWidth, actualRemarkWidth;
+                        
+                        if (totalRequiredWidth <= availableWidth) {
+                            // Use required widths - everything fits
+                            actualCameraWidth = requiredCameraWidth;
+                            actualStatusWidth = requiredStatusWidth;
+                            actualDateTimeWidth = requiredDateTimeWidth;
+                            actualRemarkWidth = requiredRemarkWidth;
+                        } else {
+                            // Scale down proportionally
+                            const scaleFactor = availableWidth / totalRequiredWidth;
+                            actualCameraWidth = Math.max(minCameraWidth, requiredCameraWidth * scaleFactor);
+                            actualStatusWidth = Math.max(minStatusWidth, requiredStatusWidth * scaleFactor);
+                            actualDateTimeWidth = Math.max(minDateTimeWidth, requiredDateTimeWidth * scaleFactor);
+                            actualRemarkWidth = Math.max(minRemarkWidth, requiredRemarkWidth * scaleFactor);
+                            
+                            // Ensure total doesn't exceed available width (account for rounding errors)
+                            const totalActualWidth = actualCameraWidth + actualStatusWidth + actualDateTimeWidth + actualRemarkWidth + (3 * columnGap);
+                            if (totalActualWidth > availableWidth) {
+                                const adjustment = availableWidth / totalActualWidth;
+                                actualCameraWidth *= adjustment;
+                                actualStatusWidth *= adjustment;
+                                actualDateTimeWidth *= adjustment;
+                                actualRemarkWidth *= adjustment;
+                            }
+                        }
+                        
+                        // Calculate column positions with equal gaps
+                        const cameraCol = tableStartX;
+                        const statusCol = cameraCol + actualCameraWidth + columnGap;
+                        const dateTimeCol = statusCol + actualStatusWidth + columnGap;
+                        const remarkCol = dateTimeCol + actualDateTimeWidth + columnGap;
+                        
+                        // Verify we're not going beyond page width
+                        if (remarkCol + actualRemarkWidth > tableEndX) {
+                            // Final adjustment to make everything fit
+                            actualRemarkWidth = tableEndX - remarkCol - 5; // 5px margin
+                        }
+                        
+                        // Camera table header
+                        doc.setFillColor(248, 249, 250);
+                        doc.rect(tableStartX, yPosition - 8, availableWidth, 15, 'F');
+                        
+                        doc.setFont(undefined, 'bold');
+                        doc.setTextColor(0, 0, 0);
+                        doc.setFontSize(10);
+                        
+                        // Header with calculated positions
+                        doc.text("Camera", cameraCol, yPosition);
+                        doc.text("Status", statusCol, yPosition);
+                        doc.text("Date/Time", dateTimeCol, yPosition);
+                        doc.text("Remark", remarkCol, yPosition);
+                        yPosition += 20;
+                        
+                        doc.setFont(undefined, 'normal');
+                        
+                        // Cameras - with properly calculated column widths
+                        for (const camera of branchData.cameras) {
+                            if (yPosition > pageHeight - 50) {
+                                doc.addPage();
+                                yPosition = 50;
+                                // Re-add table header on new page
+                                doc.setFillColor(248, 249, 250);
+                                doc.rect(tableStartX, yPosition - 8, availableWidth, 15, 'F');
+                                doc.setFont(undefined, 'bold');
+                                doc.text("Camera", cameraCol, yPosition);
+                                doc.text("Status", statusCol, yPosition);
+                                doc.text("Date/Time", dateTimeCol, yPosition);
+                                doc.text("Remark", remarkCol, yPosition);
+                                yPosition += 20;
+                                doc.setFont(undefined, 'normal');
+                            }
+                            
+                            // Camera name
+                            const cameraName = camera.name;
+                            const cameraLines = doc.splitTextToSize(cameraName, actualCameraWidth);
+                            for (let i = 0; i < cameraLines.length; i++) {
+                                doc.text(cameraLines[i], cameraCol, yPosition + (i * 12));
+                            }
+                            
+                            // Status with color and auto-wrapping
+                            const statusText = camera.problem || "";
+                            const statusLines = doc.splitTextToSize(statusText, actualStatusWidth);
+                            
+                            if (isCameraOffline(camera.problem)) {
+                                doc.setTextColor(220, 53, 69);
+                            } else {
+                                doc.setTextColor(40, 167, 69);
+                            }
+                            
+                            for (let i = 0; i < statusLines.length; i++) {
+                                doc.text(statusLines[i], statusCol, yPosition + (i * 12));
+                            }
+                            doc.setTextColor(0, 0, 0);
+                            
+                            // Date/Time with wrapping
+                            const dateTimeText = camera.problem_time ? new Date(camera.problem_time).toLocaleString() : "-";
+                            const dateTimeLines = doc.splitTextToSize(dateTimeText, actualDateTimeWidth);
+                            for (let i = 0; i < dateTimeLines.length; i++) {
+                                doc.text(dateTimeLines[i], dateTimeCol, yPosition + (i * 12));
+                            }
+                            
+                            // Remark with proper width calculation - NO MORE CUTTING!
+                            const remark = camera.remark || "-";
+                            const remarkLines = doc.splitTextToSize(remark, actualRemarkWidth);
+                            
+                            for (let i = 0; i < remarkLines.length; i++) {
+                                doc.text(remarkLines[i], remarkCol, yPosition + (i * 12));
+                            }
+                            
+                            // Calculate total height needed for this row
+                            const maxLines = Math.max(
+                                cameraLines.length, 
+                                statusLines.length, 
+                                dateTimeLines.length, 
+                                remarkLines.length, 
+                                1
+                            );
+                            yPosition += Math.max(15, maxLines * 12);
+                        }
+                        
+                        yPosition += 10;
+                        
+                        // Incidents section
+                        if (branchData.incidents && branchData.incidents.length > 0) {
+                            if (yPosition > pageHeight - 150) {
+                                doc.addPage();
+                                yPosition = 50;
+                            }
+                            
+                            // Incident section header
+                            doc.setFillColor(255, 243, 205);
+                            doc.rect(40, yPosition - 10, pageWidth - 80, 20, 'F');
+                            
+                            doc.setFont(undefined, 'bold');
+                            doc.setTextColor(255, 107, 53);
+                            doc.setFontSize(12);
+                            doc.text(`Incidents Report - ${branchData.branch} (${branchData.incidents.length} incidents)`, 50, yPosition);
+                            yPosition += 25;
+                            
+                            for (const incident of branchData.incidents) {
+                                const details = incident.details || 'N/A';
+                                const description = incident.description || 'No description provided';
+                                
+                                const detailsLines = doc.splitTextToSize(details, pageWidth - 140);
+                                const descLines = doc.splitTextToSize(description, pageWidth - 140);
+                                
+                                const incidentHeight = 60 + (detailsLines.length * 12) + (descLines.length * 12) + 15;
+                                
+                                if (yPosition + incidentHeight > pageHeight - 50) {
+                                    doc.addPage();
+                                    yPosition = 50;
+                                }
+                                
+                                // Incident card
+                                doc.setDrawColor(255, 193, 7);
+                                doc.setFillColor(255, 248, 225);
+                                doc.rect(50, yPosition - 10, pageWidth - 100, incidentHeight, 'FD');
+                                
+                                // Incident header
+                                doc.setFont(undefined, 'bold');
+                                doc.setTextColor(220, 53, 69);
+                                doc.setFontSize(11);
+                                doc.text(`INCIDENT: ${incident.type.toUpperCase()}`, 60, yPosition);
+                                
+                                // Incident details
+                                doc.setFont(undefined, 'bold');
+                                doc.setTextColor(0, 0, 0);
+                                doc.setFontSize(9);
+                                
+                                // Camera and Time with equal spacing
+                                doc.text(`Camera:`, 60, yPosition + 15);
+                                doc.setFont(undefined, 'normal');
+                                doc.text(`${incident.camera || 'N/A'}`, 120, yPosition + 15);
+                                
+                                doc.setFont(undefined, 'bold');
+                                doc.text(`Time:`, 300, yPosition + 15);
+                                doc.setFont(undefined, 'normal');
+                                doc.text(`${incident.time ? new Date(incident.time).toLocaleString() : 'N/A'}`, 340, yPosition + 15);
+                                
+                                // Details
+                                let currentY = yPosition + 30;
+                                doc.setFont(undefined, 'bold');
+                                doc.text(`Details:`, 60, currentY);
+                                doc.setFont(undefined, 'normal');
+                                
+                                for (let i = 0; i < detailsLines.length; i++) {
+                                    doc.text(detailsLines[i], 120, currentY + (i * 12));
+                                }
+                                currentY += detailsLines.length * 12;
+                                
+                                // Description with gap
+                                currentY += 8;
+                                doc.setFont(undefined, 'bold');
+                                doc.text(`Description:`, 60, currentY);
+                                doc.setFont(undefined, 'normal');
+                                
+                                for (let i = 0; i < descLines.length; i++) {
+                                    doc.text(descLines[i], 120, currentY + 8 + (i * 12));
+                                }
+                                
+                                yPosition += incidentHeight;
+                                yPosition += 10;
+                            }
+                            yPosition += 15;
+                        }
+                        
+                        yPosition += 15;
+                    }
+                    
+                    // Separator between reports
+                    doc.setDrawColor(200, 200, 200);
+                    doc.setLineWidth(0.5);
+                    doc.line(30, yPosition, pageWidth - 30, yPosition);
+                    yPosition += 30;
+                }
+            }
+        }
+        
+        // Add page numbers
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(100, 100, 100);
+            doc.text(`Page ${i} of ${pageCount}`, pageWidth - 50, pageHeight - 20);
+        }
+        
+        const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
+        doc.save(`Bilo_CCTV_Report_${timestamp}.pdf`);
+        
+    } catch (error) {
+        console.error('PDF export error:', error);
+        alert('Error exporting PDF. Please try again.');
+    } finally {
+        // Always restore button
+        exportBtn.innerHTML = originalText;
+        exportBtn.disabled = false;
+    }
+};

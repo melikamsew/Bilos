@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Bilo'S CCTV Reports</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Fallback icons */
+        .fa-users:before { content: "👥"; }
+        .fa-user-slash:before { content: "🚫"; }
+        .fa-user-check:before { content: "✅"; }
+        .fa-trash:before { content: "🗑️"; }
+        .fa-arrow-left:before { content: "⬅️"; }
+        .fa-video:before { content: "📹"; }
+        .fa-shield-alt:before { content: "🛡️"; }
+        .fa-search:before { content: "🔍"; }
+        .fa-sync:before { content: "🔄"; }
+        .fa-ban:before { content: "⛔"; }
+        .fa-check-circle:before { content: "✔️"; }
+        .fa-sign-out-alt:before { content: "🚪"; }
+        .fa-download:before { content: "📥"; }
+        .fa-eye:before { content: "👁️"; }
+        .fa-chart-bar:before { content: "📊"; }
+        .fa-calendar:before { content: "📅"; }
+        .fa-clock:before { content: "⏰"; }
+        .fa-chevron-down:before { content: "⬇️"; }
+        .fa-chevron-up:before { content: "⬆️"; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2E8B57 0%, #34A671 100%);
+            min-height: 100vh; 
+            padding: 20px;
+            color: #333;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        /* Header Styles */
+        .header {
+            background: white; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 20px; 
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .logo { 
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .header h1 { 
+            font-size: 24px; 
+            color: #2E8B57;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .header p { 
+            opacity: 0.8; 
+            font-size: 14px; 
+            color: #555;
+            font-weight: 400;
+        }
+        
+        .user-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* Statistics Toggle Button */
+        .stats-toggle {
+            background: #2E8B57;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .stats-toggle:hover {
+            background: #26734a;
+            transform: translateY(-2px);
+        }
+        
+        /* Statistics Section */
+        .statistics-section {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 25px;
+            margin-bottom: 20px;
+            display: none; /* Hidden by default */
+        }
+        
+        .statistics-section.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: #2E8B57;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #2E8B57;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card.primary { border-left-color: #2E8B57; }
+        .stat-card.success { border-left-color: #28a745; }
+        .stat-card.warning { border-left-color: #ffc107; }
+        .stat-card.danger { border-left-color: #dc3545; }
+        .stat-card.info { border-left-color: #17a2b8; }
+        
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #2E8B57;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Quick Stats Row */
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .quick-stat {
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .quick-stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2E8B57;
+        }
+        
+        .quick-stat-label {
+            font-size: 11px;
+            color: #666;
+        }
+        
+        /* User Management Section */
+        .users-section {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 25px;
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        /* Controls Bar */
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 250px;
+            max-width: 400px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7f8c8d;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 10px 12px 10px 40px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #2E8B57;
+            box-shadow: 0 0 0 2px rgba(46, 139, 87, 0.2);
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 10px 15px; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 14px;
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .btn-primary { 
+            background: #2E8B57; 
+            color: white; 
+        }
+        
+        .btn-primary:hover { 
+            background: #26734a; 
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .btn-secondary { 
+            background: transparent; 
+            color: #2E8B57; 
+            border: 1px solid #2E8B57; 
+        }
+        
+        .btn-secondary:hover { 
+            background: #2E8B57; 
+            color: white; 
+        }
+        
+        .btn-danger { 
+            background: #dc3545; 
+            color: white; 
+        }
+        
+        .btn-danger:hover { 
+            background: #c82333; 
+        }
+        
+        .btn-warning { 
+            background: #ffc107; 
+            color: #212529; 
+        }
+        
+        .btn-warning:hover { 
+            background: #e0a800; 
+        }
+        
+        .btn:disabled { 
+            background: #ccc; 
+            cursor: not-allowed; 
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .loading { 
+            display: inline-block; 
+            width: 16px; 
+            height: 16px; 
+            border: 2px solid transparent; 
+            border-top: 2px solid white; 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite; 
+        }
+        
+        @keyframes spin { 
+            to { 
+                transform: rotate(360deg); 
+            } 
+        }
+        
+        /* Users Table */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px; /* Ensure table has minimum width */
+        }
+        
+        .users-table th {
+            background: #f8f9fa;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+        }
+        
+        .users-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+            color: #333;
+            white-space: nowrap;
+        }
+        
+        .users-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        /* Status Badges */
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-blocked {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* Role Badges */
+        .role-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .role-admin {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .role-viewer {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+        
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        /* Alerts */
+        .alert {
+            padding: 10px 12px; 
+            border-radius: 6px; 
+            margin-bottom: 15px; 
+            font-size: 13px;
+            display: none;
+        }
+        
+        .alert-error { 
+            background: #f8d7da; 
+            color: #721c24; 
+            border-left: 4px solid #dc3545; 
+        }
+        
+        .alert-success { 
+            background: #d1edf1; 
+            color: #0c5460; 
+            border-left: 4px solid #17a2b8; 
+        }
+        
+        .alert-warning { 
+            background: #fff3cd; 
+            color: #856404; 
+            border-left: 4px solid #ffc107; 
+        }
+        
+        .alert-show { 
+            display: block; 
+            animation: fadeIn 0.3s ease; 
+        }
+        
+        @keyframes fadeIn { 
+            from { 
+                opacity: 0; 
+            } 
+            to { 
+                opacity: 1; 
+            } 
+        }
+        
+        /* Modals */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            height: 100%;
+            background: rgba(0,0,0,0.5); 
+            backdrop-filter: blur(3px); 
+            align-items: center; 
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white; 
+            padding: 25px; 
+            border-radius: 10px; 
+            width: 90%; 
+            max-width: 450px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .modal-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 15px; 
+        }
+        
+        .close { 
+            background: none; 
+            border: none; 
+            font-size: 20px; 
+            cursor: pointer; 
+            color: #95a5a6; 
+        }
+        
+        /* Footer */
+        .footer { 
+            text-align: center; 
+            margin-top: 30px; 
+            padding-top: 15px; 
+            border-top: 1px solid #eee; 
+            color: #7f8c8d; 
+            font-size: 11px; 
+        }
+        
+        /* Offline Warning */
+        .offline-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #856404;
+            font-size: 12px;
+        }
+        
+        /* Page Overlay */
+        #pageOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            z-index: 10;
+            display: none;
+            border-radius: 15px;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            color: #dc3545;
+            text-align: center;
+            padding: 20px;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .header-content {
+                min-width: auto;
+                width: 100%;
+            }
+            
+            .user-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .controls-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-box {
+                min-width: auto;
+                max-width: none;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .quick-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                font-size: 12px;
+                padding: 8px 12px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .quick-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="bilos.png" alt="Bilo'S CCTV Logo">
+                </div>
+                <div>
+                    <h1>Bilo'S CCTV Reports - Admin Dashboard</h1>
+                    <p>User Management & Analytics</p>
+                </div>
+            </div>
+            <div class="user-controls">
+                <button class="btn btn-secondary" onclick="goToDashboard()">
+                    <i class="fas fa-arrow-left"></i> Dashboard
+                </button>
+                <button class="stats-toggle" id="statsToggle">
+                    <i class="fas fa-chart-bar"></i> 
+                    <span>Show Statistics</span>
+                    <i class="fas fa-chevron-down" id="statsChevron"></i>
+                </button>
+                <button class="btn btn-primary" id="refreshBtn">
+                    <i class="fas fa-sync"></i> <span>Refresh</span>
+                </button>
+                <button class="btn btn-secondary" id="logoutBtn">
+                    <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Statistics Section (Collapsible) -->
+        <div class="statistics-section" id="statisticsSection">
+            <div class="section-title">
+                <i class="fas fa-chart-bar"></i>
+                <h2>System Overview</h2>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card primary">
+                    <div class="stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-value" id="totalUsers">0</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+                
+                <div class="stat-card success">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-value" id="activeUsers">0</div>
+                    <div class="stat-label">Active Users</div>
+                </div>
+                
+                <div class="stat-card warning">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-slash"></i>
+                    </div>
+                    <div class="stat-value" id="blockedUsers">0</div>
+                    <div class="stat-label">Blocked Users</div>
+                </div>
+                
+                <div class="stat-card info">
+                    <div class="stat-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="stat-value" id="adminUsers">0</div>
+                    <div class="stat-label">Admin Users</div>
+                </div>
+            </div>
+            
+            <div class="quick-stats">
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="todayLogins">0</div>
+                    <div class="quick-stat-label">Today's Logins</div>
+                </div>
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="newUsersWeek">0</div>
+                    <div class="quick-stat-label">New Users (7 days)</div>
+                </div>
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="viewerUsers">0</div>
+                    <div class="quick-stat-label">Viewer Users</div>
+                </div>
+                <div class="quick-stat">
+                    <div class="quick-stat-value" id="avgLogins">0</div>
+                    <div class="quick-stat-label">Avg. Logins/Day</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Management Section -->
+        <div class="users-section">
+            <div id="pageOverlay">
+                Not Authorized or Logged Out.
+            </div>
+
+            <div id="offlineWarning" class="offline-warning" style="display: none;">
+                <i class="fas fa-wifi"></i> You are currently offline. Some features may not work.
+            </div>
+
+            <div id="alert" class="alert"></div>
+
+            <div class="section-title">
+                <i class="fas fa-users-cog"></i>
+                <h2>User Management</h2>
+            </div>
+
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search users by email or name...">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-primary" id="exportBtn">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="btn btn-secondary" id="addUserBtn" onclick="showAddUserModal()">
+                        <i class="fas fa-user-plus"></i> Add User
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Display Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr><td colspan="6" style="text-align: center; padding: 20px;">Loading users...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="footer">
+                <p>&copy; 2025 Bilo'S CCTV Reports - Admin Control Panel v2.2.0</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle">Confirm Action</h3>
+                <button class="close" onclick="closeModal('confirmModal')">&times;</button>
+            </div>
+            <p id="confirmModalMessage">Are you sure you want to perform this action?</p>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')" style="flex: 1;">Cancel</button>
+                <button class="btn btn-primary" id="confirmActionBtn" style="flex: 1;">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="userDetailsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>User Details</h3>
+                <button class="close" onclick="closeModal('userDetailsModal')">&times;</button>
+            </div>
+            <div id="userDetailsContent">
+                <!-- User details will be populated here -->
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeModal('userDetailsModal')" style="flex: 1;">Close</button>
+            </div>
+        </div>
+    </div>
+
+   <script>
+    // Firebase configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyDcXzh-Fa-6qkSc4vnpzMppR0fR-qZMR5g",
+        authDomain: "cctv-report.firebaseapp.com",
+        projectId: "cctv-report",
+        storageBucket: "cctv-report.firebasestorage.app",
+        messagingSenderId: "828222003965",
+        appId: "1:828222003965:web:1a11f1d3a5a4913da17c94",
+        measurementId: "G-GT4P1P08VS"
+    };
+
+    // Initialize Firebase
+    let firebaseInitialized = false;
+    let auth, db;
+    
+    function initializeFirebase() {
+        if (!firebaseInitialized) {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+                firebaseInitialized = true;
+                console.log('Firebase initialized successfully');
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                showAlert('Firebase initialization failed: ' + error.message, 'error');
+            }
+        }
+    }
+
+    initializeFirebase();
+
+    // Global variables
+    let allUsers = [];
+    let currentUser = null;
+    let selectedUserId = null;
+    let originalButtonContent = {};
+
+    // Toggle Statistics Section
+    document.getElementById('statsToggle').addEventListener('click', function() {
+        const statsSection = document.getElementById('statisticsSection');
+        const statsChevron = document.getElementById('statsChevron');
+        const toggleText = this.querySelector('span');
+        
+        if (statsSection.classList.contains('show')) {
+            statsSection.classList.remove('show');
+            statsChevron.className = 'fas fa-chevron-down';
+            toggleText.textContent = 'Show Statistics';
+        } else {
+            statsSection.classList.add('show');
+            statsChevron.className = 'fas fa-chevron-up';
+            toggleText.textContent = 'Hide Statistics';
+            loadAdvancedStats(); // Load stats when shown
+        }
+    });
+
+    // Utility functions
+    function showModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+    
+    function showAlert(message, type = 'error', duration = 5000) {
+        const alertBox = document.getElementById('alert');
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type} alert-show`;
+        setTimeout(() => {
+            alertBox.classList.remove('alert-show');
+        }, duration);
+    }
+
+    function goToDashboard() {
+        window.location.href = 'display.html';
+    }
+
+    // Check internet connection
+    function checkInternetConnection() {
+        const offlineWarning = document.getElementById('offlineWarning');
+        if (!navigator.onLine) {
+            offlineWarning.style.display = 'block';
+            return false;
+        } else {
+            offlineWarning.style.display = 'none';
+            return true;
+        }
+    }
+
+    // Initialize connection check
+    window.addEventListener('online', checkInternetConnection);
+    window.addEventListener('offline', checkInternetConnection);
+    checkInternetConnection();
+    
+    // Function to toggle page accessibility
+    function setPageAccess(isAllowed, message = '') {
+        const overlay = document.getElementById('pageOverlay');
+        overlay.style.display = isAllowed ? 'none' : 'flex';
+        if (!isAllowed && message) {
+            overlay.innerHTML = message;
+        }
+    }
+
+    // Check if user is admin and load users
+    if (firebaseInitialized) {
+        auth.onAuthStateChanged(async (user) => {
+            const pageOverlay = document.getElementById('pageOverlay');
+            
+            if (user) {
+                currentUser = user;
+                try {
+                    const userDoc = await db.collection('users').doc(user.uid).get();
+                    
+                    if (userDoc.exists) {
+                        const userData = userDoc.data();
+                        
+                        if (userData.role === 'admin') {
+                            setPageAccess(true);
+                            loadUsers();
+                        } else {
+                            showAlert('❌ Access Denied. Only administrators can access this page.', 'error');
+                            setPageAccess(false, '❌ Access Denied: You must be an administrator.');
+                        }
+                    } else {
+                        showAlert('❌ User profile not found. Please contact administrator.', 'error');
+                        setPageAccess(false, '❌ User Profile Not Found');
+                    }
+                } catch (error) {
+                    console.error('Error checking user role:', error);
+                    showAlert('Error verifying user permissions: ' + error.message, 'error');
+                    setPageAccess(false, '⚠️ Error: Cannot verify admin status.');
+                }
+            } else {
+                showAlert('❌ You are logged out or your session expired. Please log in.', 'error');
+                setPageAccess(false, '❌ Please Log In.');
+            }
+        });
+    }
+
+    // Helper function for button loading state
+    function setButtonLoading(btn, isLoading, loadingText, originalHtml) {
+        const btnSpan = btn.querySelector('span');
+        if (!btnSpan) return;
+
+        if (isLoading) {
+            originalButtonContent[btn.id] = originalHtml;
+            btn.disabled = true;
+            btnSpan.innerHTML = `<div class="loading"></div> ${loadingText}`;
+        } else {
+            btn.disabled = false;
+            btnSpan.innerHTML = originalHtml;
+            delete originalButtonContent[btn.id];
+        }
+    }
+
+    // Load all users from Firestore
+    document.getElementById('refreshBtn').addEventListener('click', function() {
+        loadUsers();
+        loadAdvancedStats();
+    });
+    
+    async function loadUsers() {
+        if (!checkInternetConnection() || !firebaseInitialized) {
+            showAlert('Cannot load users: No internet or Firebase not initialized.', 'error');
+            return;
+        }
+
+        const refreshBtn = document.getElementById('refreshBtn');
+        const originalHtml = refreshBtn.querySelector('span').innerHTML;
+        
+        setButtonLoading(refreshBtn, true, 'Loading...', originalHtml);
+
+        try {
+            const usersSnapshot = await db.collection('users').orderBy('createdAt', 'desc').get();
+            allUsers = [];
+            
+            if (usersSnapshot.empty) {
+                showAlert('No users found in the database.', 'warning');
+            } else {
+                usersSnapshot.forEach(doc => {
+                    const userData = doc.data();
+                    allUsers.push({
+                        id: doc.id,
+                        email: userData.email || 'No email',
+                        displayName: userData.displayName || userData.email?.split('@')[0] || 'Unknown',
+                        role: userData.role || 'viewer',
+                        status: userData.status || 'active',
+                        lastLogin: userData.lastLogin ? userData.lastLogin.toDate() : null,
+                        createdAt: userData.createdAt ? userData.createdAt.toDate() : new Date(),
+                        loginCount: userData.loginCount || 0
+                    });
+                });
+            }
+            
+            displayUsers(allUsers);
+            updateStats(allUsers);
+            
+            showAlert('User list refreshed successfully.', 'success', 3000);
+            
+        } catch (error) {
+            console.error('Error loading users:', error);
+            
+            if (error.code === 'permission-denied') {
+                showAlert('Permission denied. You may not have admin privileges.', 'error');
+            } else {
+                showAlert('Error loading users: ' + error.message, 'error');
+            }
+        } finally {
+            setButtonLoading(refreshBtn, false, '', originalHtml);
+        }
+    }
+
+    // Load advanced statistics
+    async function loadAdvancedStats() {
+        if (!allUsers.length) return;
+
+        try {
+            // Calculate today's logins
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayLogins = allUsers.filter(user => 
+                user.lastLogin && user.lastLogin >= today
+            ).length;
+
+            // Calculate new users in last 7 days
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            const newUsersWeek = allUsers.filter(user => 
+                user.createdAt && user.createdAt >= weekAgo
+            ).length;
+
+            // Calculate viewer users
+            const viewerUsers = allUsers.filter(user => user.role === 'viewer').length;
+
+            // Calculate average logins per day (last 7 days)
+            const weekLogins = allUsers.reduce((total, user) => total + (user.loginCount || 0), 0);
+            const avgLogins = Math.round(weekLogins / 7);
+
+            // Update advanced stats
+            document.getElementById('todayLogins').textContent = todayLogins;
+            document.getElementById('newUsersWeek').textContent = newUsersWeek;
+            document.getElementById('viewerUsers').textContent = viewerUsers;
+            document.getElementById('avgLogins').textContent = avgLogins;
+
+        } catch (error) {
+            console.error('Error loading advanced stats:', error);
+        }
+    }
+
+    // Display users in the table
+    function displayUsers(users) {
+        const tableBody = document.getElementById('usersTableBody');
+        tableBody.innerHTML = '';
+        
+        if (users.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">No users found</td></tr>';
+            return;
+        }
+        
+        users.forEach(user => {
+            const row = document.createElement('tr');
+            
+            let lastLoginText = 'Never';
+            if (user.lastLogin) {
+                lastLoginText = user.lastLogin.toLocaleDateString() + ' ' + user.lastLogin.toLocaleTimeString();
+            }
+            
+            const statusClass = user.status === 'active' ? 'status-active' : 'status-blocked';
+            const statusText = user.status === 'active' ? 'Active' : 'Blocked';
+            
+            const roleClass = user.role === 'admin' ? 'role-admin' : 'role-viewer';
+            const roleText = user.role === 'admin' ? 'Admin' : 'Viewer';
+            
+            row.innerHTML = `
+                <td>${user.email || 'N/A'}</td>
+                <td>${user.displayName || 'N/A'}</td>
+                <td><span class="role-badge ${roleClass}">${roleText}</span></td>
+                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                <td>${lastLoginText}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn btn-secondary" onclick="viewUserDetails('${user.id}')" title="View Details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <!-- ADDED RESET PASSWORD BUTTON -->
+                        <button class="action-btn btn-info" onclick="resetUserPassword('${user.id}')" title="Reset Password">
+                            <i class="fas fa-key"></i>
+                        </button>
+                        ${user.id !== currentUser.uid ? `
+                            <button class="action-btn ${user.status === 'active' ? 'btn-warning' : 'btn-primary'}" 
+                                    onclick="${user.status === 'active' ? 'blockUser' : 'unblockUser'}('${user.id}')"
+                                    title="${user.status === 'active' ? 'Block User' : 'Unblock User'}">
+                                <i class="fas ${user.status === 'active' ? 'fa-ban' : 'fa-check-circle'}"></i>
+                            </button>
+                            <button class="action-btn btn-danger" 
+                                    onclick="deleteUser('${user.id}')"
+                                    title="Delete User">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            ${user.role === 'viewer' ? `
+                                <button class="action-btn btn-primary" 
+                                        onclick="promoteToAdmin('${user.id}')"
+                                        title="Promote to Admin">
+                                    <i class="fas fa-user-shield"></i>
+                                </button>
+                            ` : user.role === 'admin' && user.id !== currentUser.uid ? `
+                                <button class="action-btn btn-warning" 
+                                        onclick="demoteToViewer('${user.id}')"
+                                        title="Demote to Viewer">
+                                    <i class="fas fa-user"></i>
+                                </button>
+                            ` : ''}
+                        ` : `
+                            <button class="action-btn btn-secondary" disabled title="Current User">
+                                <i class="fas fa-user"></i>
+                            </button>
+                        `}
+                    </div>
+                </td>
+            `;
+            
+            tableBody.appendChild(row);
+        });
+    }
+
+    // Update statistics
+    function updateStats(users) {
+        document.getElementById('totalUsers').textContent = users.length;
+        document.getElementById('activeUsers').textContent = users.filter(u => u.status === 'active').length;
+        document.getElementById('blockedUsers').textContent = users.filter(u => u.status === 'blocked').length;
+        document.getElementById('adminUsers').textContent = users.filter(u => u.role === 'admin').length;
+    }
+
+    // Search users
+    document.getElementById('searchInput').addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        
+        if (searchTerm === '') {
+            displayUsers(allUsers);
+            return;
+        }
+        
+        const filteredUsers = allUsers.filter(user => 
+            (user.email && user.email.toLowerCase().includes(searchTerm)) ||
+            (user.displayName && user.displayName.toLowerCase().includes(searchTerm)) ||
+            (user.id && user.id.toLowerCase().includes(searchTerm))
+        );
+        
+        displayUsers(filteredUsers);
+    });
+
+    // ========== RESET PASSWORD FUNCTIONALITY ==========
+
+    // Reset Password Function
+    function resetUserPassword(userId) {
+        selectedUserId = userId;
+        const user = allUsers.find(u => u.id === userId);
+        
+        document.getElementById('confirmModalTitle').textContent = 'Reset Password';
+        document.getElementById('confirmModalMessage').innerHTML = `
+            <p>Reset password for: <strong>${user.email}</strong></p>
+            <p style="color: #dc3545; font-size: 14px; margin-top: 10px;">
+                ⚠️ This will send a password reset email to the user. 
+                They will be able to set a new password via the link in the email.
+            </p>
+        `;
+        document.getElementById('confirmActionBtn').className = 'btn btn-primary';
+        document.getElementById('confirmActionBtn').innerHTML = '<i class="fas fa-key"></i> <span>Send Reset Email</span>';
+        document.getElementById('confirmActionBtn').onclick = confirmResetPassword;
+        
+        showModal('confirmModal');
+    }
+
+    async function confirmResetPassword() {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot send reset email.', 'error');
+            closeModal('confirmModal');
+            return;
+        }
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalHtml = btn.innerHTML;
+        const user = allUsers.find(u => u.id === selectedUserId);
+        
+        setButtonLoading(btn, true, 'Sending...', originalHtml);
+
+        try {
+            await auth.sendPasswordResetEmail(user.email);
+            showAlert(`✅ Password reset email sent successfully to ${user.email}`, 'success');
+            closeModal('confirmModal');
+            
+        } catch (error) {
+            console.error('Error sending reset email:', error);
+            
+            let errorMessage = 'Error sending reset email: ' + error.message;
+            if (error.code === 'auth/user-not-found') {
+                errorMessage = '❌ User not found in authentication system.';
+            } else if (error.code === 'auth/invalid-email') {
+                errorMessage = '❌ Invalid email address format.';
+            } else if (error.code === 'auth/network-request-failed') {
+                errorMessage = '🌐 Network error. Please check internet connection.';
+            } else if (error.code === 'auth/too-many-requests') {
+                errorMessage = '⏳ Too many requests. Please try again later.';
+            }
+            
+            showAlert(errorMessage, 'error');
+        } finally {
+            if (originalButtonContent[btn.id]) {
+                setButtonLoading(btn, false, '', originalButtonContent[btn.id]);
+            }
+        }
+    }
+
+    // ========== USER MANAGEMENT FUNCTIONS ==========
+
+    // Block User
+    function blockUser(userId) {
+        selectedUserId = userId;
+        const user = allUsers.find(u => u.id === userId);
+        
+        document.getElementById('confirmModalTitle').textContent = 'Block User';
+        document.getElementById('confirmModalMessage').textContent = `Are you sure you want to block ${user.email}? This will prevent them from logging in.`;
+        document.getElementById('confirmActionBtn').className = 'btn btn-warning';
+        document.getElementById('confirmActionBtn').innerHTML = '<i class="fas fa-ban"></i> <span>Block User</span>';
+        document.getElementById('confirmActionBtn').onclick = confirmBlockUser;
+        
+        showModal('confirmModal');
+    }
+
+    async function confirmBlockUser() {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot block user.', 'error');
+            closeModal('confirmModal');
+            return;
+        }
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalHtml = btn.innerHTML;
+        
+        setButtonLoading(btn, true, 'Blocking...', originalHtml);
+
+        try {
+            await db.collection('users').doc(selectedUserId).update({
+                status: 'blocked',
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            
+            showAlert('User blocked successfully', 'success');
+            closeModal('confirmModal');
+            loadUsers();
+            loadAdvancedStats();
+            
+        } catch (error) {
+            console.error('Error blocking user:', error);
+            showAlert('Error blocking user: ' + error.message, 'error');
+        } finally {
+            if (originalButtonContent[btn.id]) {
+                setButtonLoading(btn, false, '', originalButtonContent[btn.id]);
+            }
+        }
+    }
+
+    // Unblock User
+    function unblockUser(userId) {
+        selectedUserId = userId;
+        const user = allUsers.find(u => u.id === userId);
+        
+        document.getElementById('confirmModalTitle').textContent = 'Unblock User';
+        document.getElementById('confirmModalMessage').textContent = `Are you sure you want to unblock ${user.email}? This will allow them to log in again.`;
+        document.getElementById('confirmActionBtn').className = 'btn btn-primary';
+        document.getElementById('confirmActionBtn').innerHTML = '<i class="fas fa-check-circle"></i> <span>Unblock User</span>';
+        document.getElementById('confirmActionBtn').onclick = confirmUnblockUser;
+        
+        showModal('confirmModal');
+    }
+
+    async function confirmUnblockUser() {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot unblock user.', 'error');
+            closeModal('confirmModal');
+            return;
+        }
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalHtml = btn.innerHTML;
+        
+        setButtonLoading(btn, true, 'Unblocking...', originalHtml);
+
+        try {
+            await db.collection('users').doc(selectedUserId).update({
+                status: 'active',
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            
+            showAlert('User unblocked successfully', 'success');
+            closeModal('confirmModal');
+            loadUsers();
+            loadAdvancedStats();
+            
+        } catch (error) {
+            console.error('Error unblocking user:', error);
+            showAlert('Error unblocking user: ' + error.message, 'error');
+        } finally {
+            if (originalButtonContent[btn.id]) {
+                setButtonLoading(btn, false, '', originalButtonContent[btn.id]);
+            }
+        }
+    }
+
+    // Delete User
+    function deleteUser(userId) {
+        selectedUserId = userId;
+        const user = allUsers.find(u => u.id === userId);
+        
+        document.getElementById('confirmModalTitle').textContent = 'Delete User';
+        document.getElementById('confirmModalMessage').textContent = `Are you sure you want to permanently delete ${user.email}? This action cannot be undone.`;
+        document.getElementById('confirmActionBtn').className = 'btn btn-danger';
+        document.getElementById('confirmActionBtn').innerHTML = '<i class="fas fa-trash"></i> <span>Delete User</span>';
+        document.getElementById('confirmActionBtn').onclick = confirmDeleteUser;
+        
+        showModal('confirmModal');
+    }
+
+    async function confirmDeleteUser() {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot delete user.', 'error');
+            closeModal('confirmModal');
+            return;
+        }
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalHtml = btn.innerHTML;
+        
+        setButtonLoading(btn, true, 'Deleting...', originalHtml);
+
+        try {
+            await db.collection('users').doc(selectedUserId).delete();
+            showAlert('User deleted from database. NOTE: You must use the Firebase console to delete the corresponding Auth user for a full removal.', 'warning', 7000);
+            closeModal('confirmModal');
+            loadUsers();
+            loadAdvancedStats();
+            
+        } catch (error) {
+            console.error('Error deleting user:', error);
+            showAlert('Error deleting user: ' + error.message, 'error');
+        } finally {
+            if (originalButtonContent[btn.id]) {
+                setButtonLoading(btn, false, '', originalButtonContent[btn.id]);
+            }
+        }
+    }
+
+    // Promote to Admin
+    function promoteToAdmin(userId) {
+        selectedUserId = userId;
+        const user = allUsers.find(u => u.id === userId);
+        
+        document.getElementById('confirmModalTitle').textContent = 'Promote to Admin';
+        document.getElementById('confirmModalMessage').textContent = `Are you sure you want to promote ${user.email} to Administrator? This will give them full system access.`;
+        document.getElementById('confirmActionBtn').className = 'btn btn-primary';
+        document.getElementById('confirmActionBtn').innerHTML = '<i class="fas fa-user-shield"></i> <span>Promote to Admin</span>';
+        document.getElementById('confirmActionBtn').onclick = confirmPromoteToAdmin;
+        
+        showModal('confirmModal');
+    }
+
+    async function confirmPromoteToAdmin() {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot promote user.', 'error');
+            closeModal('confirmModal');
+            return;
+        }
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalHtml = btn.innerHTML;
+        
+        setButtonLoading(btn, true, 'Promoting...', originalHtml);
+
+        try {
+            await db.collection('users').doc(selectedUserId).update({
+                role: 'admin',
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            
+            showAlert('User promoted to Administrator successfully', 'success');
+            closeModal('confirmModal');
+            loadUsers();
+            loadAdvancedStats();
+            
+        } catch (error) {
+            console.error('Error promoting user:', error);
+            showAlert('Error promoting user: ' + error.message, 'error');
+        } finally {
+            if (originalButtonContent[btn.id]) {
+                setButtonLoading(btn, false, '', originalButtonContent[btn.id]);
+            }
+        }
+    }
+
+    // Demote to Viewer
+    function demoteToViewer(userId) {
+        selectedUserId = userId;
+        const user = allUsers.find(u => u.id === userId);
+        
+        document.getElementById('confirmModalTitle').textContent = 'Demote to Viewer';
+        document.getElementById('confirmModalMessage').textContent = `Are you sure you want to demote ${user.email} to Viewer? This will remove their admin privileges.`;
+        document.getElementById('confirmActionBtn').className = 'btn btn-warning';
+        document.getElementById('confirmActionBtn').innerHTML = '<i class="fas fa-user"></i> <span>Demote to Viewer</span>';
+        document.getElementById('confirmActionBtn').onclick = confirmDemoteToViewer;
+        
+        showModal('confirmModal');
+    }
+
+    async function confirmDemoteToViewer() {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot demote user.', 'error');
+            closeModal('confirmModal');
+            return;
+        }
+
+        const btn = document.getElementById('confirmActionBtn');
+        const originalHtml = btn.innerHTML;
+        
+        setButtonLoading(btn, true, 'Demoting...', originalHtml);
+
+        try {
+            await db.collection('users').doc(selectedUserId).update({
+                role: 'viewer',
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            
+            showAlert('User demoted to Viewer successfully', 'success');
+            closeModal('confirmModal');
+            loadUsers();
+            loadAdvancedStats();
+            
+        } catch (error) {
+            console.error('Error demoting user:', error);
+            showAlert('Error demoting user: ' + error.message, 'error');
+        } finally {
+            if (originalButtonContent[btn.id]) {
+                setButtonLoading(btn, false, '', originalButtonContent[btn.id]);
+            }
+        }
+    }
+
+    // View User Details
+    function viewUserDetails(userId) {
+        const user = allUsers.find(u => u.id === userId);
+        const contentDiv = document.getElementById('userDetailsContent');
+
+        if (!user) {
+            contentDiv.innerHTML = '<p style="color: red;">User not found.</p>';
+        } else {
+            const createdAtText = user.createdAt ? user.createdAt.toLocaleDateString() + ' ' + user.createdAt.toLocaleTimeString() : 'N/A';
+            const lastLoginText = user.lastLogin ? user.lastLogin.toLocaleDateString() + ' ' + user.lastLogin.toLocaleTimeString() : 'Never';
+
+            contentDiv.innerHTML = `
+                <div style="display: grid; gap: 10px;">
+                    <div><strong>Email:</strong> ${user.email}</div>
+                    <div><strong>Display Name:</strong> ${user.displayName}</div>
+                    <div><strong>User ID:</strong> <small style="word-break: break-all;">${user.id}</small></div>
+                    <div><strong>Role:</strong> <span class="role-badge ${user.role === 'admin' ? 'role-admin' : 'role-viewer'}">${user.role}</span></div>
+                    <div><strong>Status:</strong> <span class="status-badge ${user.status === 'active' ? 'status-active' : 'status-blocked'}">${user.status}</span></div>
+                    <div><strong>Created At:</strong> ${createdAtText}</div>
+                    <div><strong>Last Login:</strong> ${lastLoginText}</div>
+                    <div><strong>Login Count:</strong> ${user.loginCount}</div>
+                </div>
+            `;
+        }
+        showModal('userDetailsModal');
+    }
+
+    // Add User Modal (Placeholder function)
+    function showAddUserModal() {
+        showAlert('Add User feature would be implemented here. This would allow admins to create new user accounts directly.', 'info');
+    }
+
+    // Logout function
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+        if (!checkInternetConnection()) {
+            showAlert('No internet connection. Cannot log out.', 'error');
+            return;
+        }
+        try {
+            await auth.signOut();
+            currentUser = null;
+            allUsers = [];
+            displayUsers([]);
+            updateStats([]);
+            showAlert('🚪 You have been successfully logged out.', 'success');
+            setPageAccess(false, '🚪 Logged Out Successfully. Please Log In.');
+        } catch (error) {
+            console.error('Logout error:', error);
+            showAlert('Error logging out: ' + error.message, 'error');
+        }
+    });
+
+    // Export functionality
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        if (allUsers.length === 0) {
+            showAlert('No users to export.', 'warning');
+            return;
+        }
+        showAlert(`Exporting ${allUsers.length} users... (Export functionality would be implemented here)`, 'success');
+    });
+
+    // Auto-refresh every 30 seconds
+    setInterval(() => {
+        if (currentUser && document.getElementById('pageOverlay').style.display === 'none') {
+            loadUsers();
+            loadAdvancedStats();
+        }
+    }, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Favicon and App Icons -->
+    <link rel="apple-touch-icon" sizes="57x57" href="icons/apple-icon-57x57.png">
+    <link rel="apple-touch-icon" sizes="60x60" href="icons/apple-icon-60x60.png">
+    <link rel="apple-touch-icon" sizes="72x72" href="icons/apple-icon-72x72.png">
+    <link rel="apple-touch-icon" sizes="76x76" href="icons/apple-icon-76x76.png">
+    <link rel="apple-touch-icon" sizes="114x114" href="icons/apple-icon-114x114.png">
+    <link rel="apple-touch-icon" sizes="120x128" href="icons/apple-icon-120x128.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="icons/apple-icon-144x144.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="188x188" href="icons/apple-icon-188x188.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/android-icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Microsoft-specific meta tags (corrected) -->
+    <meta name="msapplication-TileColor" content="#ffffff">
+    <meta name="msapplication-TileImage" content="icons/ms-icon-144x144.png">
+    <meta name="theme-color" content="#ffffff">
+
+    <!-- Other PWA meta tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CCTV Reports">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV Operator Report</title>
+    <!-- Firebase App (core) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <!-- Firebase Firestore -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- Firebase Auth -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --primary-dark: #0056b3;
+            --secondary-color: #28a745;
+            --accent-color: #dc3545;
+            --bg-light: #f4f7f9;
+            --bg-dark: #eef2f5;
+            --text-color: #333;
+            --border-color: #d4e0e8;
+            --card-bg: #fff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #009870;
+            color: var(--text-color);
+            padding-bottom: 90px; /* Add padding to prevent content from being hidden behind fixed buttons */
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-top: 35px;
+        }
+
+      .header-fixed {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: #009870;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 10px 0;
+        }
+
+        h1 {
+            color: #FFA500;
+            text-align: center;
+            font-style: italic;
+            margin: 0;
+            font-weight: 1000;
+            font-size: 2em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .header-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .section {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .section {
+                flex-direction: row;
+            }
+        }
+
+        .report-form-container, .report-table-container {
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .report-form-container { flex: 1; }
+        .report-table-container { flex: 1; overflow-x: auto; }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        select, input[type="datetime-local"], input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            align-items: flex-end;
+        }
+
+        .input-row > .form-group { flex: 1 1 180px; }
+
+        .branch-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .branch-header input { flex-grow: 1; }
+
+        .add-cam-btn, .remove-btn, .add-branch-btn, .main-btn, .cam-add-input-group button, .remove-cam-button, .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .add-cam-btn, .add-branch-btn, .main-btn, .cam-add-input-group button, button[type="submit"] {
+            background: var(--primary-color);
+            color: #fff;
+        }
+        
+        .add-cam-btn:hover, .add-branch-btn:hover, .main-btn:hover, .cam-add-input-group button:hover, button[type="submit"]:hover {
+            background: var(--primary-dark);
+        }
+
+        .remove-btn, .remove-cam-button, .btn-logout {
+            background: var(--accent-color);
+            color: #fff;
+        }
+        .btn-logout{border-radius: 5px;}
+        
+        .remove-btn:hover, .remove-cam-button:hover, .btn-logout:hover { background: #c82333; }
+        
+        button:disabled { background: #ccc; cursor: not-allowed; }
+
+        .cam-add-input-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .cam-add-input-group input { flex-grow: 1; }
+
+        .cam-list-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .cam-tag {
+            background-color: #e2eaf0;
+            color: #333;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .cam-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .cam-table th, .cam-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cam-table th {
+            background: #f0f4f8;
+            font-weight: 600;
+            color: #555;
+        }
+        .cam-table tr:last-child td { border-bottom: none; }
+        #success-msg { color: var(--secondary-color); font-weight: bold; text-align: center; margin-top: 15px; }
+        
+        .btn {
+            display: inline-block;
+            background: var(--secondary-color);
+            color: #fff;
+        }
+        .btn:hover { background: #218838; }
+        .main-form-group { flex: 1; min-width: 150px; }
+        
+        .camera-controls-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+        }
+        .camera-controls-wrapper .form-group {
+            margin-bottom: 0;
+            flex-grow: 1;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+            position: relative;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .modal-content h3 { margin-top: 0; }
+        .modal-content input { margin-bottom: 10px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+        .close-btn {
+            color: #aaa;
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .close-btn:hover, .close-btn:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        /* Developer Name Styles */
+        .developer-info {
+            position: fixed;
+            top: 5px;
+            left: 8px;
+            z-index: 1000;
+        }
+
+        .developer-name {
+            position: relative;
+            font-style: italic;
+            font-size: 0.8em;
+            color: #810e31;
+            cursor: default;
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            width: max-content;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            font-size: 1.8em;
+            padding: 5px 8px;
+            border-radius: 5px;
+            position: absolute;
+            top: 120%;
+            left: 0;
+            z-index: 9999;
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+        }
+
+        .developer-name:hover .tooltip-text,
+        .developer-name:focus .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Incident Styles */
+        .incident-section {
+            margin-top: 20px;
+            border-top: 1px solid #d4e0e8;
+            padding-top: 15px;
+        }
+        
+        .incident-toggle {
+            background: #e3e3eb;
+            border: 1px solid #d4e0e8;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .incident-toggle:hover {
+            background: #e2eaf0;
+        }
+        
+        .incident-content {
+            display: none;
+            background: #f9fbfd;
+            border: 1px solid #d4e0e8;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .incident-type {
+            margin-bottom: 15px;
+        }
+        
+        .incident-details {
+            margin-left: 20px;
+            display: none;
+        }
+        
+        .incident-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .incident-table th, .incident-table td {
+            padding: 8px 12px;
+            border: 1px solid #d4e0e8;
+        }
+        
+        .incident-table th {
+            background: #e2eaf0;
+            font-weight: 600;
+        }
+        
+        /* Table container for better containment */
+        .table-container {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+        
+        .table-container table {
+            min-width: 100%;
+            margin: 0;
+        }
+        
+        /* Fixed Action Buttons */
+        .fixed-action-buttons {
+            position: fixed;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: right;
+            gap: 15px;
+            padding: 15px;
+           
+    
+            z-index: 999;
+        }
+        
+        .fixed-action-buttons button,
+        .fixed-action-buttons a {
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            transition: all 0.2s ease;
+        }
+        
+        .fixed-action-buttons button:hover,
+        .fixed-action-buttons a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .fixed-action-buttons {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+                padding: 10px;
+            }
+            
+            .fixed-action-buttons button,
+            .fixed-action-buttons a {
+                width: 90%;
+                max-width: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+     <div class="header-fixed">
+        <h1>Bilo'S CCTV Operator Report Form</h1>
+    </div>
+    <div class="developer-info">
+        <span class="developer-name">Made
+            <span class="tooltip-text">Made by Endakmew</span>
+        </span>
+    </div>
+
+    <div class="container">
+        <div class="top-bar">
+            <button class="btn-logout" id="logout-btn">Log Out</button>
+        </div>
+        <form id="report-form" autocomplete="off">
+            <div class="header-controls">
+                <div class="main-form-group">
+                    <label for="period">Report Period</label>
+                    <select id="period" required>
+                        <option value="">--Select--</option>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="annual">Annual</option>
+                    </select>
+                </div>
+                <div class="main-form-group">
+                    <label for="shift">Shift</label>
+                    <select id="shift" required>
+                        <option value="">--Select--</option>
+                        <option value="Morning">Morning</option>
+                        <option value="Afternoon">Afternoon</option>
+                        <option value="Night">Night</option>
+                    </select>
+                </div>
+                <div class="main-form-group">
+                    <label for="sender">Sender/Operator Name</label>
+                    <input type="text" id="sender" required>
+                </div>
+                <button type="button" class="add-branch-btn" id="add-branch">+ Add Branch</button>
+            </div>
+            
+            <div id="branches"></div>
+        </form>
+    </div>
+
+    <!-- Fixed Action Buttons -->
+    <div class="fixed-action-buttons">
+        <button type="submit" class="main-btn" id="submit-btn" form="report-form">Submit Report</button>
+        <span id="success-msg" style="display:none;">Report submitted!</span>
+        <a href="displaylogin.html" class="btn">View Reports</a>
+    </div>
+
+    <div id="cameraModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h3>Add Camera(s)</h3>
+            <p>Enter a name, a range (e.g., 1-10), or a comma-separated list (e.g., 5,8,12).</p>
+            <div class="cam-add-input-group">
+                <input type="text" id="add-cam-input" placeholder="e.g., 1-20 or 5,8,12">
+                <button type="button" id="add-camera-btn">Add</button>
+            </div>
+            <div class="modal-footer">
+                <button id="close-camera-modal-btn" class="main-btn">Close</button>
+            </div>
+        </div>
+    </div>
+    
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDcXzh-Fa-6qkSc4vnpzMppR0fR-qZMR5g",
+            authDomain: "cctv-report.firebaseapp.com",
+            projectId: "cctv-report",
+            storageBucket: "cctv-report.firebasestorage.app",
+            messagingSenderId: "828222003965",
+            appId: "1:828222003965:web:1a11f1d3a5a4913da17c94",
+            measurementId: "G-GT4P1P08VS"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Check for login status on page load
+        if (localStorage.getItem('cctv_loggedIn') !== 'true') {
+            window.location.href = 'login.html';
+        }
+
+        // Log out functionality
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('cctv_loggedIn');
+            localStorage.removeItem('cctv_username');
+            window.location.href = 'login.html';
+        });
+
+        const PROBLEM_TYPES = {
+            daily: [
+                "Online",
+                "Camera Offline",
+                "NVR Offline / Not Recording",
+                "Poor Video Quality / Glitchy Feed",
+                "Night Vision Failure",
+                "Loose Connection / Damaged Cable",
+                "Camera Tampering / Vandalism",
+                "Other (Specify)",
+            ],
+            weekly: [
+                "Online",
+                "Intermittent Connectivity Issues",
+                "Recurring Single Camera Failure",
+                "Multiple Cameras Offline in One Area",
+                "Failed Remote Access / App Connectivity",
+                "Time/Date Stamp Inaccuracy",
+                "Other (Specify)",
+            ],
+            monthly: [
+                "Online",
+                "Summary of Recurring Issues",
+                "Faulty Hardware / Replacement Needed",
+                "Firmware Update Required",
+                "Hard Drive Failure / NVR Storage Issues",
+                "Lens Obscured by Dirt / Spiderwebs",
+                "Other (Specify)",
+            ],
+            annual: [
+                "Online",
+                "System Audit / Performance Review",
+                "Budget for System Upgrades",
+                "Need for New Camera Installation",
+                "Infra-red / Night Vision Degradation",
+                "Review of Vandalism / Security Incidents",
+                "Other (Specify)",
+            ]
+        };
+
+        // Incident types and options
+        const INCIDENT_TYPES = [
+            "Customer Issue",
+            "Time Violation",
+            "Employee Issue"
+        ];
+        
+        const CUSTOMER_ISSUE_TYPES = [
+            "Theft",
+            "Dispute",
+            "Complaint",
+            "Accident",
+            "Other (Specify)"
+        ];
+        
+        const TIME_VIOLATION_TYPES = [
+            "Late Opening",
+            "Early Closing",
+            "Other (Specify)"
+        ];
+        
+        const EMPLOYEE_TYPES = [
+            "Waiter",
+            "Cashier",
+            "Cook",
+            "Cleaner",
+            "Manager",
+            "Other (Specify)"
+        ];
+        
+        const EMPLOYEE_ISSUE_TYPES = [
+            "Broke Glass",
+            "Food Spoilage",
+            "Theft",
+            "Misconduct",
+            "Other (Specify)"
+        ];
+
+        let branches = [];
+        let currentBranchIndex = -1; // To track which branch to add cameras to
+
+        // Load branches and cameras from Firestore
+        async function loadBranches() {
+            try {
+                const snapshot = await db.collection("branches").get();
+                branches = [];
+                
+                if (snapshot.empty) {
+                    // Create default branch if none exists
+                    await db.collection("branches").add({
+                        name: "Branch 1",
+                        cameras: Array.from({ length: 22 }, (_, i) => `Camera ${i + 1}`),
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    
+                    // Reload branches
+                    return loadBranches();
+                }
+                
+                snapshot.forEach(doc => {
+                    branches.push({
+                        id: doc.id,
+                        name: doc.data().name,
+                        cameras: doc.data().cameras || [],
+                        rows: [],
+                        incidents: []
+                    });
+                });
+                
+                render();
+            } catch (error) {
+                console.error("Error loading branches:", error);
+            }
+        }
+
+        // Save branch to Firestore
+        async function saveBranch(branch) {
+            try {
+                if (branch.id) {
+                    // Update existing branch
+                    await db.collection("branches").doc(branch.id).update({
+                        name: branch.name,
+                        cameras: branch.cameras
+                    });
+                } else {
+                    // Create new branch
+                    const docRef = await db.collection("branches").add({
+                        name: branch.name,
+                        cameras: branch.cameras,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    branch.id = docRef.id;
+                }
+            } catch (error) {
+                console.error("Error saving branch:", error);
+            }
+        }
+
+        // Delete branch from Firestore
+        async function deleteBranch(branchId) {
+            try {
+                await db.collection("branches").doc(branchId).delete();
+            } catch (error) {
+                console.error("Error deleting branch:", error);
+            }
+        }
+
+        function updateProblemOptions(period, bidx) {
+            const statusSelect = document.getElementById(`status-dd-${bidx}`);
+            statusSelect.innerHTML = "<option value=''>--Status--</option>";
+            const problems = PROBLEM_TYPES[period] || [];
+            problems.forEach(problem => {
+                const option = document.createElement("option");
+                option.value = problem;
+                option.textContent = problem;
+                statusSelect.appendChild(option);
+            });
+        }
+        
+        function render() {
+            const branchesDiv = document.getElementById('branches');
+            branchesDiv.innerHTML = "";
+            branches.forEach((branch, bidx) => {
+                let html = `<div class="section">
+                    <div class="report-form-container">
+                        <div class="branch-header">
+                            <label for="branch-name-${bidx}" style="margin: 0; white-space: nowrap;">Branch:</label>
+                            <input id="branch-name-${bidx}" value="${branch.name}" onchange="window._updateBranchName(${bidx},this.value)">
+                            <button type="button" class="remove-btn" onclick="window._removeBranch(${bidx})">Remove</button>
+                            <button type="button" class="add-cam-btn" onclick="openCameraModal(${bidx})">+ Add Camera(s)</button>
+                        </div>
+                        <div class="input-row" style="margin-top: 15px;">
+                            <div class="form-group">
+                                <label for="cam-dd-${bidx}">Camera</label>
+                                <div class="camera-controls-wrapper">
+                                    <select id="cam-dd-${bidx}">
+                                        <option value="">--Select--</option>
+                                        <option value="all-cameras">All Cameras</option>
+                                        ${branch.cameras.map(c => `<option value="${c}">${c}</option>`).join('')}
+                                    </select>
+                                    <button type="button" class="remove-cam-button" onclick="window._removeCamera(${bidx})">Remove</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="status-dd-${bidx}">Status</label>
+                                <select id="status-dd-${bidx}">
+                                    <option value="">--Status--</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="probtime-${bidx}">Date/Time</label>
+                                <input type="datetime-local" id="probtime-${bidx}">
+                            </div>
+                            <div class="form-group">
+                                <label for="remark-${bidx}">Remark</label>
+                                <input type="text" id="remark-${bidx}" placeholder="Remark (if any)">
+                            </div>
+                            <div class="form-group" style="display:none;" id="other-group-${bidx}">
+                                <label for="other-input-${bidx}">Specific Problem</label>
+                                <input type="text" id="other-input-${bidx}" placeholder="Enter specific problem">
+                            </div>
+                            <div class="form-group" style="flex: 0 0 auto;">
+                                <button type="button" onclick="window._addCameraReport(${bidx})" class="main-btn">Add</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Incident Section -->
+                        <div class="incident-section">
+                            <div class="incident-toggle" onclick="toggleIncidentSection(${bidx})">
+                                <span>Incident if(any)</span>
+                                <span id="incident-toggle-icon-${bidx}">+</span>
+                            </div>
+                            <div class="incident-content" id="incident-content-${bidx}">
+                                <div class="form-group">
+                                    <label for="incident-type-${bidx}">Incident Type</label>
+                                    <select id="incident-type-${bidx}" onchange="showIncidentDetails(${bidx})">
+                                        <option value="">--Select Incident Type--</option>
+                                        ${INCIDENT_TYPES.map(type => `<option value="${type}">${type}</option>`).join('')}
+                                    </select>
+                                </div>
+                                
+                                <!-- Customer Issue Details -->
+                                <div class="incident-details" id="customer-details-${bidx}">
+                                    <div class="form-group">
+                                        <label for="customer-camera-${bidx}">Associated Camera</label>
+                                        <select id="customer-camera-${bidx}">
+                                            <option value="">--Select Camera--</option>
+                                            ${branch.cameras.map(c => `<option value="${c}">${c}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="customer-issue-type-${bidx}">Issue Type</label>
+                                        <select id="customer-issue-type-${bidx}">
+                                            <option value="">--Select Issue Type--</option>
+                                            ${CUSTOMER_ISSUE_TYPES.map(type => `<option value="${type}">${type}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="customer-issue-other-group-${bidx}" style="display:none;">
+                                        <label for="customer-issue-other-${bidx}">Specify Issue</label>
+                                        <input type="text" id="customer-issue-other-${bidx}" placeholder="Enter specific issue">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="customer-description-${bidx}">Description</label>
+                                        <textarea id="customer-description-${bidx}" placeholder="Describe the incident" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ccc;"></textarea>
+                                    </div>
+                                    <button type="button" class="main-btn" onclick="addCustomerIncident(${bidx})">Add Customer Incident</button>
+                                </div>
+                                
+                                <!-- Time Violation Details -->
+                                <div class="incident-details" id="time-details-${bidx}">
+                                    <div class="form-group">
+                                        <label for="violation-type-${bidx}">Violation Type</label>
+                                        <select id="violation-type-${bidx}">
+                                            <option value="">--Select Violation Type--</option>
+                                            ${TIME_VIOLATION_TYPES.map(type => `<option value="${type}">${type}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="time-violation-other-group-${bidx}" style="display:none;">
+                                        <label for="time-violation-other-${bidx}">Specify Violation</label>
+                                        <input type="text" id="time-violation-other-${bidx}" placeholder="Enter specific violation">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="violation-time-${bidx}">Time of Violation</label>
+                                        <input type="datetime-local" id="violation-time-${bidx}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="violation-description-${bidx}">Description</label>
+                                        <textarea id="violation-description-${bidx}" placeholder="Describe the violation" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ccc;"></textarea>
+                                    </div>
+                                    <button type="button" class="main-btn" onclick="addTimeViolation(${bidx})">Add Time Violation</button>
+                                </div>
+                                
+                                <!-- Employee Issue Details -->
+                                <div class="incident-details" id="employee-details-${bidx}">
+                                    <div class="form-group">
+                                        <label for="employee-camera-${bidx}">Associated Camera</label>
+                                        <select id="employee-camera-${bidx}">
+                                            <option value="">--Select Camera--</option>
+                                            ${branch.cameras.map(c => `<option value="${c}">${c}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="employee-type-${bidx}">Employee Type</label>
+                                        <select id="employee-type-${bidx}">
+                                            <option value="">--Select Employee Type--</option>
+                                            ${EMPLOYEE_TYPES.map(type => `<option value="${type}">${type}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="employee-type-other-group-${bidx}" style="display:none;">
+                                        <label for="employee-type-other-${bidx}">Specify Employee Type</label>
+                                        <input type="text" id="employee-type-other-${bidx}" placeholder="Enter specific employee type">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="employee-issue-type-${bidx}">Issue Type</label>
+                                        <select id="employee-issue-type-${bidx}">
+                                            <option value="">--Select Issue Type--</option>
+                                            ${EMPLOYEE_ISSUE_TYPES.map(type => `<option value="${type}">${type}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="employee-issue-other-group-${bidx}" style="display:none;">
+                                        <label for="employee-issue-other-${bidx}">Specify Issue</label>
+                                        <input type="text" id="employee-issue-other-${bidx}" placeholder="Enter specific issue">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="employee-description-${bidx}">Description</label>
+                                        <textarea id="employee-description-${bidx}" placeholder="Describe the incident" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ccc;"></textarea>
+                                    </div>
+                                    <button type="button" class="main-btn" onclick="addEmployeeIncident(${bidx})">Add Employee Incident</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="report-table-container">
+                        <div class="table-container">
+                            <table class="cam-table">
+                                <thead>
+                                    <tr><th>Camera</th><th>Status</th><th>Date/Time</th><th>Remark</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    ${branch.rows.map((row, ridx) => `
+                                        <tr>
+                                            <td>${row.name}</td>
+                                            <td style="color:${row.problem === 'Online' ? '#28a745' : '#dc3545'}">${row.problem}</td>
+                                            <td>${row.problem_time ? new Date(row.problem_time).toLocaleString() : ""}</td>
+                                            <td>${row.remark || ""}</td>
+                                            <td><button type="button" class="remove-btn" onclick="window._removeRow(${bidx},${ridx})">Remove</button></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Incident Table -->
+                        ${branch.incidents.length > 0 ? `
+                            <h3 style="margin-top:20px;">Incidents</h3>
+                            <div class="table-container">
+                                <table class="incident-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Details</th>
+                                            <th>Camera</th>
+                                            <th>Time</th>
+                                            <th>Description</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${branch.incidents.map((incident, iidx) => `
+                                            <tr>
+                                                <td>${incident.type}</td>
+                                                <td>${incident.details}</td>
+                                                <td>${incident.camera || 'N/A'}</td>
+                                                <td>${incident.time ? new Date(incident.time).toLocaleString() : 'N/A'}</td>
+                                                <td>${incident.description}</td>
+                                                <td><button type="button" class="remove-btn" onclick="removeIncident(${bidx},${iidx})">Remove</button></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>`;
+                branchesDiv.innerHTML += html;
+            });
+            
+            const selectedPeriod = document.getElementById('period').value;
+            branches.forEach((branch, bidx) => {
+                updateProblemOptions(selectedPeriod || 'daily', bidx); // Default to daily if no period is selected
+                let statusSel = document.getElementById(`status-dd-${bidx}`);
+                let otherGroup = document.getElementById(`other-group-${bidx}`);
+                statusSel.onchange = function() {
+                    if (statusSel.value === "Other (Specify)") {
+                        otherGroup.style.display = 'block';
+                    } else {
+                        otherGroup.style.display = 'none';
+                    }
+                };
+                
+                // Add event listeners for incident type dropdowns
+                const customerIssueType = document.getElementById(`customer-issue-type-${bidx}`);
+                if (customerIssueType) {
+                    customerIssueType.onchange = function() {
+                        document.getElementById(`customer-issue-other-group-${bidx}`).style.display = 
+                            this.value === "Other (Specify)" ? 'block' : 'none';
+                    };
+                }
+                
+                const violationType = document.getElementById(`violation-type-${bidx}`);
+                if (violationType) {
+                    violationType.onchange = function() {
+                        document.getElementById(`time-violation-other-group-${bidx}`).style.display = 
+                            this.value === "Other (Specify)" ? 'block' : 'none';
+                    };
+                }
+                
+                const employeeType = document.getElementById(`employee-type-${bidx}`);
+                if (employeeType) {
+                    employeeType.onchange = function() {
+                        document.getElementById(`employee-type-other-group-${bidx}`).style.display = 
+                            this.value === "Other (Specify)" ? 'block' : 'none';
+                    };
+                }
+                
+                const employeeIssueType = document.getElementById(`employee-issue-type-${bidx}`);
+                if (employeeIssueType) {
+                    employeeIssueType.onchange = function() {
+                        document.getElementById(`employee-issue-other-group-${bidx}`).style.display = 
+                            this.value === "Other (Specify)" ? 'block' : 'none';
+                    };
+                }
+            });
+        }
+        
+        // Incident functions
+        function toggleIncidentSection(bidx) {
+            const content = document.getElementById(`incident-content-${bidx}`);
+            const icon = document.getElementById(`incident-toggle-icon-${bidx}`);
+            
+            if (content.style.display === 'block') {
+                content.style.display = 'none';
+                icon.textContent = '+';
+            } else {
+                content.style.display = 'block';
+                icon.textContent = '-';
+                // Hide all incident details when opening
+                document.querySelectorAll(`.incident-details`).forEach(el => {
+                    el.style.display = 'none';
+                });
+            }
+        }
+        
+        function showIncidentDetails(bidx) {
+            const incidentType = document.getElementById(`incident-type-${bidx}`).value;
+            
+            // Hide all incident details
+            document.getElementById(`customer-details-${bidx}`).style.display = 'none';
+            document.getElementById(`time-details-${bidx}`).style.display = 'none';
+            document.getElementById(`employee-details-${bidx}`).style.display = 'none';
+            
+            // Show the selected incident details
+            if (incidentType === 'Customer Issue') {
+                document.getElementById(`customer-details-${bidx}`).style.display = 'block';
+            } else if (incidentType === 'Time Violation') {
+                document.getElementById(`time-details-${bidx}`).style.display = 'block';
+            } else if (incidentType === 'Employee Issue') {
+                document.getElementById(`employee-details-${bidx}`).style.display = 'block';
+            }
+        }
+        
+        function addCustomerIncident(bidx) {
+            const camera = document.getElementById(`customer-camera-${bidx}`).value;
+            const issueType = document.getElementById(`customer-issue-type-${bidx}`).value;
+            const description = document.getElementById(`customer-description-${bidx}`).value;
+            
+            if (!camera || !issueType || !description) {
+                alert("Please fill in all required fields for customer incident.");
+                return;
+            }
+            
+            let finalIssueType = issueType;
+            if (issueType === "Other (Specify)") {
+                finalIssueType = document.getElementById(`customer-issue-other-${bidx}`).value || "Other";
+            }
+            
+            branches[bidx].incidents.push({
+                type: "Customer Issue",
+                details: finalIssueType,
+                camera: camera,
+                description: description,
+                time: new Date().toISOString()
+            });
+            
+            // Clear the form
+            document.getElementById(`customer-camera-${bidx}`).value = "";
+            document.getElementById(`customer-issue-type-${bidx}`).value = "";
+            document.getElementById(`customer-description-${bidx}`).value = "";
+            document.getElementById(`customer-issue-other-group-${bidx}`).style.display = 'none';
+            
+            render();
+        }
+        
+        function addTimeViolation(bidx) {
+            const violationType = document.getElementById(`violation-type-${bidx}`).value;
+            const violationTime = document.getElementById(`violation-time-${bidx}`).value;
+            const description = document.getElementById(`violation-description-${bidx}`).value;
+            
+            if (!violationType || !violationTime || !description) {
+                alert("Please fill in all required fields for time violation.");
+                return;
+            }
+            
+            let finalViolationType = violationType;
+            if (violationType === "Other (Specify)") {
+                finalViolationType = document.getElementById(`time-violation-other-${bidx}`).value || "Other";
+            }
+            
+            branches[bidx].incidents.push({
+                type: "Time Violation",
+                details: finalViolationType,
+                time: violationTime,
+                description: description
+            });
+            
+            // Clear the form
+            document.getElementById(`violation-type-${bidx}`).value = "";
+            document.getElementById(`violation-time-${bidx}`).value = "";
+            document.getElementById(`violation-description-${bidx}`).value = "";
+            document.getElementById(`time-violation-other-group-${bidx}`).style.display = 'none';
+            
+            render();
+        }
+        
+        function addEmployeeIncident(bidx) {
+            const camera = document.getElementById(`employee-camera-${bidx}`).value;
+            const employeeType = document.getElementById(`employee-type-${bidx}`).value;
+            const issueType = document.getElementById(`employee-issue-type-${bidx}`).value;
+            const description = document.getElementById(`employee-description-${bidx}`).value;
+            
+            if (!camera || !employeeType || !issueType || !description) {
+                alert("Please fill in all required fields for employee incident.");
+                return;
+            }
+            
+            let finalEmployeeType = employeeType;
+            if (employeeType === "Other (Specify)") {
+                finalEmployeeType = document.getElementById(`employee-type-other-${bidx}`).value || "Other";
+            }
+            
+            let finalIssueType = issueType;
+            if (issueType === "Other (Specify)") {
+                finalIssueType = document.getElementById(`employee-issue-other-${bidx}`).value || "Other";
+            }
+            
+            branches[bidx].incidents.push({
+                type: "Employee Issue",
+                details: `${finalEmployeeType} - ${finalIssueType}`,
+                camera: camera,
+                description: description,
+                time: new Date().toISOString()
+            });
+            
+            // Clear the form
+            document.getElementById(`employee-camera-${bidx}`).value = "";
+            document.getElementById(`employee-type-${bidx}`).value = "";
+            document.getElementById(`employee-issue-type-${bidx}`).value = "";
+            document.getElementById(`employee-description-${bidx}`).value = "";
+            document.getElementById(`employee-type-other-group-${bidx}`).style.display = 'none';
+            document.getElementById(`employee-issue-other-group-${bidx}`).style.display = 'none';
+            
+            render();
+        }
+        
+        function removeIncident(bidx, iidx) {
+            if (confirm("Remove this incident?")) {
+                branches[bidx].incidents.splice(iidx, 1);
+                render();
+            }
+        }
+        
+        window._updateBranchName = async (bidx, val) => { 
+            branches[bidx].name = val; 
+            await saveBranch(branches[bidx]);
+            render(); 
+        };
+        
+        window._removeBranch = async (bidx) => { 
+            if (confirm("Remove branch permanently?")) { 
+                await deleteBranch(branches[bidx].id);
+                branches.splice(bidx, 1); 
+                render(); 
+            } 
+        };
+
+        window._removeCamera = async (bidx) => {
+            const camToRemove = document.getElementById(`cam-dd-${bidx}`).value;
+            if (!camToRemove) return alert("Please select a camera to remove.");
+            
+            if (camToRemove === "all-cameras") {
+                if (confirm(`Are you sure you want to remove ALL cameras from this branch?`)) {
+                    branches[bidx].cameras = [];
+                    await saveBranch(branches[bidx]);
+                    render();
+                }
+            } else {
+                if (confirm(`Are you sure you want to remove ${camToRemove} from this branch?`)) {
+                    branches[bidx].cameras = branches[bidx].cameras.filter(cam => cam !== camToRemove);
+                    await saveBranch(branches[bidx]);
+                    render();
+                }
+            }
+        };
+
+        window._addCameraRange = async () => {
+            const input = document.getElementById('add-cam-input').value.trim();
+            const bidx = currentBranchIndex; // Use the stored branch index
+            if (!input || bidx === -1) {
+                alert("Please enter camera name(s) or a range and select a branch!");
+                return;
+            }
+            
+            const newCameras = [];
+            const parts = input.split(',').map(p => p.trim());
+            
+            parts.forEach(part => {
+                const rangeMatch = part.match(/^(\d+)-(\d+)$/);
+                const numberMatch = part.match(/^\d+$/);
+
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1]);
+                    const end = parseInt(rangeMatch[2]);
+                    if (!isNaN(start) && !isNaN(end) && start <= end) {
+                        for (let i = start; i <= end; i++) {
+                            newCameras.push(`Camera ${i}`);
+                        }
+                    }
+                } else if (numberMatch) {
+                    newCameras.push(`Camera ${parseInt(numberMatch[0])}`);
+                } else {
+                    newCameras.push(part);
+                }
+            });
+
+            if (newCameras.length > 0) {
+                const existingCameras = new Set(branches[bidx].cameras);
+                let addedCount = 0;
+                newCameras.forEach(cam => {
+                    if (!existingCameras.has(cam)) {
+                        branches[bidx].cameras.push(cam);
+                        addedCount++;
+                    }
+                });
+                
+                if (addedCount > 0) {
+                    branches[bidx].cameras.sort((a,b) => {
+                           const aNum = parseInt(a.replace('Camera ', '')) || Infinity;
+                           const bNum = parseInt(b.replace('Camera ', '')) || Infinity;
+                           return aNum - bNum;
+                    });
+                    
+                    // Save to Firestore
+                    await saveBranch(branches[bidx]);
+                    
+                    alert(`${addedCount} camera(s) added to Branch ${bidx + 1}.`);
+                    render();
+                } else {
+                    alert("No new cameras were added.");
+                }
+            } else {
+                alert("Invalid input. Please use '1-10', 'Camera 1', or a comma-separated list.");
+            }
+            document.getElementById('add-cam-input').value = "";
+            document.getElementById('cameraModal').style.display = 'none';
+        };
+
+        window._addCameraReport = (bidx) => {
+            let camSel = document.getElementById(`cam-dd-${bidx}`);
+            let statusSel = document.getElementById(`status-dd-${bidx}`);
+            let probTime = document.getElementById(`probtime-${bidx}`);
+            let remark = document.getElementById(`remark-${bidx}`);
+            let otherInput = document.getElementById(`other-input-${bidx}`);
+            
+            if (!camSel.value) return alert("Please select a camera or 'All Cameras'!");
+            if (!statusSel.value) return alert("Please select a status!");
+
+            let camName = camSel.value;
+            let status = statusSel.value;
+            let finalRemark = remark.value;
+
+            if (status === "Other (Specify)") {
+                status = otherInput.value || "Other";
+            }
+            
+            let pt = probTime.value;
+
+            if (camName === "all-cameras") {
+                const allCameras = branches[bidx].cameras.map(c => ({
+                    name: c,
+                    problem: status,
+                    problem_time: pt,
+                    remark: finalRemark
+                }));
+                branches[bidx].rows.push({
+                    name: "All Cameras",
+                    problem: status,
+                    isTotalReport: true, // Renamed to be more generic
+                    total_count: branches[bidx].cameras.length,
+                    details: allCameras,
+                    problem_time: pt,
+                    remark: finalRemark
+                });
+            } else {
+                branches[bidx].rows.push({ name: camName, problem: status, problem_time: pt, remark: finalRemark });
+            }
+            
+            probTime.value = "";
+            remark.value = "";
+            statusSel.value = "";
+            camSel.value = "";
+            otherInput.value = "";
+            document.getElementById(`other-group-${bidx}`).style.display = 'none';
+            render();
+        };
+
+        window._removeRow = (bidx, ridx) => { branches[bidx].rows.splice(ridx, 1); render(); };
+        
+        document.getElementById('add-branch').onclick = async () => {
+            let n = prompt("Enter new branch name:");
+            if (n) {
+                const newBranch = {
+                    name: n,
+                    cameras: branches.length > 0 ? [...branches[0].cameras] : Array.from({ length: 22 }, (_, i) => `Camera ${i + 1}`),
+                    rows: [],
+                    incidents: []
+                };
+                
+                // Save to Firestore and get the ID
+                await saveBranch(newBranch);
+                
+                // Add to local branches array
+                branches.push(newBranch);
+                render();
+            }
+        };
+
+        document.getElementById('report-form').onsubmit = async function(e) {
+            e.preventDefault();
+            let period = document.getElementById('period').value;
+            let shift = document.getElementById('shift').value;
+            let sender = document.getElementById('sender').value;
+            
+            if (!period) return alert("Please select a period!");
+            if (!shift) return alert("Please select a shift!");
+            if (!sender) return alert("Please enter the sender's name!");
+            
+            let data = [];
+            let any = false;
+            branches.forEach(b => {
+                if (b.rows.length > 0 || b.incidents.length > 0) {
+                    data.push({ 
+                        branch: b.name, 
+                        cameras: b.rows, 
+                        incidents: b.incidents,
+                        total_cameras: b.cameras.length 
+                    });
+                    any = true;
+                }
+            });
+
+            if (!any) return alert("No reports or incidents have been added yet!");
+            
+            // Show loading state
+            const submitBtn = document.getElementById('submit-btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.innerHTML = '<span class="loading"></span> Submitting...';
+            submitBtn.disabled = true;
+            
+            try {
+                // Save to Firebase
+                await db.collection("reports").add({
+                    period,
+                    shift,
+                    sender,
+                    timestamp: new Date().toISOString(),
+                    data,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                document.getElementById('success-msg').style.display = 'block';
+                setTimeout(() => { document.getElementById('success-msg').style.display = "none"; }, 1500);
+                
+                branches.forEach(b => {
+                    b.rows = [];
+                    b.incidents = [];
+                });
+                render();
+                this.reset();
+            } catch (error) {
+                console.error("Error saving report:", error);
+                alert("Error submitting report. Please try again.");
+            } finally {
+                // Restore button state
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        };
+
+        // Modal Logic
+        const cameraModal = document.getElementById('cameraModal');
+        const addCameraBtn = document.getElementById('add-camera-btn');
+        const closeCameraModalBtn = document.getElementById('close-camera-modal-btn');
+        const addCamInput = document.getElementById('add-cam-input');
+
+        window.openCameraModal = (bidx) => {
+            currentBranchIndex = bidx;
+            cameraModal.style.display = 'flex';
+            addCamInput.focus();
+        };
+
+        closeCameraModalBtn.onclick = () => {
+            cameraModal.style.display = 'none';
+            addCamInput.value = '';
+            currentBranchIndex = -1;
+        };
+
+        addCameraBtn.onclick = () => {
+            window._addCameraRange();
+        };
+
+        window.onclick = function(event) {
+            if (event.target === cameraModal) {
+                cameraModal.style.display = "none";
+            }
+        };
+
+        document.getElementById('period').onchange = (e) => {
+            const period = e.target.value;
+            branches.forEach((branch, bidx) => {
+                updateProblemOptions(period, bidx);
+            });
+        };
+
+        // Initialize the app
+        loadBranches();
+        
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                // Use correct path to service worker
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                        
+                        // Check if service worker is actually controlling the page
+                        if (navigator.serviceWorker.controller) {
+                            console.log('Service worker is controlling the page');
+                        } else {
+                            console.log('Service worker registered but not controlling the page');
+                        }
+                    })
+                    .catch(function(error) {
+                        console.log('ServiceWorker registration failed: ', error);
+                        // Create a basic service worker if it doesn't exist
+                        createBasicServiceWorker();
+                    });
+            });
+        }
+
+        // Function to create a basic service worker if it doesn't exist
+        function createBasicServiceWorker() {
+            // Simple service worker code
+            const swContent = `
+                const CACHE_NAME = 'cctv-report-fallback';
+                self.addEventListener('install', event => {
+                    self.skipWaiting();
+                });
+                self.addEventListener('fetch', event => {
+                    event.respondWith(fetch(event.request).catch(() => {
+                        return caches.match(event.request).then(response => {
+                            return response || caches.match('/index.html');
+                        });
+                    }));
+                });
+            `;
+            
+            // Create a Blob with the service worker content
+            const blob = new Blob([swContent], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(blob);
+            
+            // Register the blob-based service worker
+            navigator.serviceWorker.register(swURL)
+                .then(registration => {
+                    console.log('Fallback ServiceWorker registration successful with scope: ', registration.scope);
+                })
+                .catch(error => {
+                    console.log('Fallback ServiceWorker registration failed: ', error);
+                });
+        }
+
+        // Handle app installation
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            
+            // Show custom install button
+            showInstallButton();
+        });
+
+        function showInstallButton() {
+            // Create or show install button
+            let installButton = document.getElementById('install-button');
+            if (!installButton) {
+                installButton = document.createElement('button');
+                installButton.id = 'install-button';
+                installButton.textContent = 'Install App';
+                installButton.style.cssText = 'position: fixed; bottom: 20px; right: 20px; z-index: 1000; padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 5px; box-shadow: 0 2px 10px rgba(0,0,0,0.2);';
+                installButton.addEventListener('click', installApp);
+                document.body.appendChild(installButton);
+            } else {
+                installButton.style.display = 'block';
+            }
+        }
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    } else {
+                        console.log('User dismissed the install prompt');
+                    }
+                    deferredPrompt = null;
+                    
+                    // Hide the install button
+                    const installButton = document.getElementById('install-button');
+                    if (installButton) {
+                        installButton.style.display = 'none';
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

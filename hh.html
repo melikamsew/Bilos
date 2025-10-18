@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <!-- Favicon and App Icons -->
+<link rel="apple-touch-icon" sizes="57x57" href="icons/apple-icon-57x57.png">
+<link rel="apple-touch-icon" sizes="60x60" href="icons/apple-icon-60x60.png">
+<link rel="apple-touch-icon" sizes="72x72" href="icons/apple-icon-72x72.png">
+<link rel="apple-touch-icon" sizes="76x76" href="icons/apple-icon-76x76.png">
+<link rel="apple-touch-icon" sizes="114x114" href="icons/apple-icon-114x114.png">
+<link rel="apple-touch-icon" sizes="120x128" href="icons/apple-icon-120x128.png">
+<link rel="apple-touch-icon" sizes="144x144" href="icons/apple-icon-144x144.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/apple-icon-152x152.png">
+<link rel="apple-touch-icon" sizes="188x188" href="icons/apple-icon-188x188.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/android-icon-192x192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96x96.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- Microsoft-specific meta tags (corrected) -->
+<meta name="msapplication-TileColor" content="#ffffff">
+<meta name="msapplication-TileImage" content="icons/ms-icon-144x144.png">
+<meta name="theme-color" content="#ffffff">
+
+<!-- Other PWA meta tags -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CCTV Reports">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV Reports Summary</title>
+    <!-- Add favicon to prevent 404 error -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📹</text></svg>">
+    <!-- Firebase App (core) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <!-- Firebase Firestore -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- Firebase Auth -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --primary-dark: #0056b3;
+            --secondary-color: #28a745;
+            --accent-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --bg-light: #f4f7f9;
+            --bg-dark: #eef2f5;
+            --text-color: #333;
+            --border-color: #d4e0e8;
+            --card-bg: #fff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+        }
+
+     /* Update this section */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #34A671;
+    color: var(--text-color);
+}
+
+h1 {
+    color: #ffae00;
+    text-align: center;
+    font-style: italic;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    font-weight: 700;
+    font-size: 2.8em;
+}
+
+.container {
+    max-width: 1500px;
+    margin: 0 auto;
+    margin-top: 15px;
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+                /* Developer Name Styles */
+.developer-info {
+   position: fixed;
+  bottom: 45px;
+  right: 45px;
+  z-index: 1000;
+}
+.developer-name {
+  position: relative;
+  font-style: italic;
+  font-size: 0.89em;
+  color: #810e31;
+  cursor: default;
+}
+
+.tooltip-text {
+  visibility: hidden;
+  width: max-content;
+  background-color: #333;
+  color: #fff;
+  text-align: center;
+  font-size: 1.1em;
+  padding: 5px 8px;
+  border-radius: 5px;
+  position: absolute;
+  top: 120%;
+  left: 0;
+  z-index: 9999;
+  right: 25px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+}
+
+.developer-name:hover .tooltip-text,
+.developer-name:focus .tooltip-text {
+  visibility: visible;
+  opacity: 1;
+}
+
+
+        .controls {
+            margin-top: 1px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .button-group, .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                padding: 15px;
+            }
+            .button-group, .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        button, a.btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        /* Different button colors */
+        .btn-primary { background: var(--primary-color); color: #fff; }
+        .btn-primary.active { background: var(--primary-dark); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) inset; }
+        .btn-primary:hover:not(.active) { background: #0069d9; }
+        
+        .btn-success { background: var(--secondary-color); color: #fff; }
+        .btn-success:hover { background: #218838; }
+        
+        .btn-danger { background: var(--accent-color); color: #fff; }
+        .btn-danger:hover { background: #c82333; }
+        
+        .btn-warning { background: var(--warning-color); color: #212529; }
+        .btn-warning:hover { background: #e0a800; }
+        
+        .btn-info { background: var(--info-color); color: #fff; }
+        .btn-info:hover { background: #138496; }
+        
+        .btn-secondary { background: #6c757d; color: #fff; }
+        .btn-secondary:hover { background: #5a6268; }
+
+        select, input[type="text"], input[type="date"] {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            flex-grow: 1;
+        }
+
+        .report-block {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .report-block h2, .report-block h3 { color: var(--primary-dark); margin-top: 0; }
+        .report-block p { color: #666; font-size: 14px; }
+        
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 15px; 
+            font-size: 14px;
+        }
+        
+        th, td { 
+            padding: 10px 8px; 
+            text-align: left; 
+            border-bottom: 1px solid #ddd; 
+        }
+        
+        th { 
+            background: #f0f4f8; 
+            font-weight: 600; 
+            color: #555; 
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:hover { background-color: #f1f7ff; }
+        
+        tr:last-child td { border-bottom: none; }
+        em { color: #888; text-align: center; display: block; padding: 20px; }
+
+        .summary-counts {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            padding: 15px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        @media (max-width: 768px) {
+            .summary-counts {
+                gap: 20px;
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        .online-count, .offline-count, .reports-count, .branches-count { 
+            cursor: pointer; 
+            transition: color 0.2s; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .online-count:hover, .offline-count:hover, .reports-count:hover, .branches-count:hover { 
+            text-decoration: underline; 
+        }
+        .online-count { color: var(--secondary-color); }
+        .offline-count { color: var(--accent-color); }
+        .reports-count { color: #007bff; }
+        .branches-count { color: #6f42c1; }
+
+        .count-label {
+            font-size: 0.7em;
+            font-weight: normal;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+            position: relative;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .close-btn {
+            color: #aaa;
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover, .close-btn:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .modal-content ul { list-style-type: none; padding: 0; max-height: 400px; overflow-y: auto; }
+        .modal-content li { padding: 8px 0; border-bottom: 1px solid #eee; }
+        .modal-content li:last-child { border-bottom: none; }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .report-meta {
+            text-align: right;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .btn-g {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            background: var(--primary-color);
+            color: #fff;
+            z-index: 1000;
+        }
+        
+        .btn-g:hover {
+            background: var(--primary-dark);
+        }
+        
+        /* Filter section improvements */
+        .filter-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        
+        .filter-label {
+            min-width: 120px;
+            font-weight: 600;
+        }
+        
+        .multi-select {
+            min-width: 200px;
+            height: 100px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+        }
+        
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .table-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .clean-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        .clean-table th {
+            background-color: #e9ecef;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .clean-table td {
+            padding: 10px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .clean-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .clean-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .status-online {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .status-offline {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .compact-view .report-block {
+            padding: 10px;
+        }
+        
+        .compact-view table {
+            font-size: 13px;
+        }
+        
+        .compact-view th, 
+        .compact-view td {
+            padding: 6px 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="developer-info">
+    <span class="developer-name">endakmew
+        <span class="tooltip-text">Made by Endakmew</span>
+    </span>
+</div>
+
+<h1>Bilo'S CCTV Reports</h1>
+<div class="container">
+    <div class="controls">
+        <div class="button-group">
+            <button id="logout-btn" class="btn-secondary">Log Out</button>
+            <button data-period="all" class="btn-primary active">All</button>
+            <button data-period="daily" class="btn-primary">Daily</button>
+            <button data-period="weekly" class="btn-primary">Weekly</button>
+            <button data-period="monthly" class="btn-primary">Monthly</button>
+            <button data-period="annual" class="btn-primary">Annual</button>
+            <button id="auto-summary-btn" class="btn-info">Auto Summary</button>
+            <button id="export-pdf-btn" class="btn-success">Export Report to PDF</button>
+            <button id="toggle-view-btn" class="btn-warning">Compact View</button>
+        </div>
+        <div class="filter-section">
+            <h3>Filter Reports</h3>
+            <div class="filter-row">
+                <div class="filter-label">Date Range:</div>
+                <input type="date" id="start-date">
+                <span>to</span>
+                <input type="date" id="end-date">
+                <button id="apply-date-filter" class="btn-primary">Apply Date Filter</button>
+                <button id="clear-date-filter" class="btn-secondary">Clear</button>
+            </div>
+            <div class="filter-row">
+                <div class="filter-label">Branches:</div>
+                <select multiple id="branch-multi-select" class="multi-select"></select>
+                <div class="filter-label">Period:</div>
+                <select multiple id="period-multi-select" class="multi-select">
+                    <option value="all">All</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="annual">Annual</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button id="apply-filters" class="btn-primary">Apply Filters</button>
+                <button id="clear-filters" class="btn-secondary">Clear All Filters</button>
+                <button id="select-all-branches" class="btn-info">Select All Branches</button>
+                <button id="select-all-periods" class="btn-info">Select All Periods</button>
+            </div>
+        </div>
+        <div class="filter-group">
+            <label for="clear-branch-select">Clear Reports for:</label>
+            <select id="clear-branch-select">
+                <option value="">Select a Branch</option>
+            </select>
+            <button id="clear-branch-btn" class="btn-danger">Clear Branch Reports</button>
+        </div>
+    </div>
+    <div class="summary-counts">
+        <span class="online-count">
+            <span id="online-value">0</span>
+            <span class="count-label">Total Online</span>
+        </span>
+        <span class="offline-count">
+            <span id="offline-value">0</span>
+            <span class="count-label">Total Offline</span>
+        </span>
+        <span class="reports-count">
+            <span id="reports-value">0</span>
+            <span class="count-label">Total Reports</span>
+        </span>
+        <span class="branches-count">
+            <span id="branches-value">0</span>
+            <span class="count-label">Total Branches</span>
+        </span>
+    </div>
+    <div class="table-controls">
+        <div class="table-title" id="table-title">CCTV Reports</div>
+        <div>
+            <button id="export-table-pdf" class="btn-success">Export Table as PDF</button>
+        </div>
+    </div>
+    <div id="summary-table" style="display:none;"></div>
+    <div id="reports-list"></div>
+</div>
+<div id="cameraModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn">&times;</span>
+        <h2 id="modal-title"></h2>
+        <ul id="camera-list"></ul>
+    </div>
+</div>
+<button class="btn-g" onclick="window.location.href='index.html'">Back</button>
+
+<script>
+    // Firebase config
+    const firebaseConfig = {
+        apiKey: "AIzaSyDcXzh-Fa-6qkSc4vnpzMppR0fR-qZMR5g",
+        authDomain: "cctv-report.firebaseapp.com",
+        projectId: "cctv-report",
+        storageBucket: "cctv-report.firebasestorage.app",
+        messagingSenderId: "828222003965",
+        appId: "1:828222003965:web:1a11f1d3a5a4913da17c94",
+        measurementId: "G-GT4P1P08VS"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // Auth check
+    if (localStorage.getItem('cctv_display_loggedIn') !== 'true') {
+        window.location.href = 'displaylogin.html';
+    }
+
+    // Elements
+    const branchMultiSelect = document.getElementById('branch-multi-select');
+    const periodMultiSelect = document.getElementById('period-multi-select');
+    const startDateInput = document.getElementById('start-date');
+    const endDateInput = document.getElementById('end-date');
+    const clearBranchSelect = document.getElementById('clear-branch-select');
+    const onlineCountSpan = document.getElementById('online-value');
+    const offlineCountSpan = document.getElementById('offline-value');
+    const reportsCountSpan = document.getElementById('reports-value');
+    const branchesCountSpan = document.getElementById('branches-value');
+    const modal = document.getElementById('cameraModal');
+    const modalTitle = document.getElementById('modal-title');
+    const cameraList = document.getElementById('camera-list');
+    const closeBtn = document.querySelector('.close-btn');
+    const toggleViewBtn = document.getElementById('toggle-view-btn');
+    const tableTitle = document.getElementById('table-title');
+    let allConsolidatedStatus = {};
+    let allReports = [];
+    let allBranches = new Set();
+    let currentFilters = {
+        branches: [],
+        periods: [],
+        startDate: null,
+        endDate: null
+    };
+    let isCompactView = false;
+
+    // Date range default: last 30 days
+    const endDateDefault = new Date();
+    const startDateDefault = new Date();
+    startDateDefault.setDate(startDateDefault.getDate() - 30);
+    startDateInput.valueAsDate = startDateDefault;
+    endDateInput.valueAsDate = endDateDefault;
+    currentFilters.startDate = startDateDefault;
+    currentFilters.endDate = endDateDefault;
+
+    // Firestore fetch
+    async function getReports() {
+        try {
+            const snapshot = await db.collection("reports").orderBy("createdAt", "desc").get();
+            return snapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    ...data,
+                    timestamp: data.createdAt ? data.createdAt.toDate() : new Date()
+                };
+            });
+        } catch (e) {
+            console.error("Failed to get reports from Firestore:", e);
+            return [];
+        }
+    }
+
+    function populateBranchSelectors(reports) {
+        const branches = new Set();
+        reports.forEach(report => {
+            report.data.forEach(branch => {
+                branches.add(branch.branch);
+                allBranches.add(branch.branch);
+            });
+        });
+        branchMultiSelect.innerHTML = '';
+        clearBranchSelect.innerHTML = '<option value="">Select a Branch</option>';
+        branches.forEach(branch => {
+            const option1 = document.createElement('option');
+            option1.value = branch;
+            option1.textContent = branch;
+            branchMultiSelect.appendChild(option1);
+            const option2 = document.createElement('option');
+            option2.value = branch;
+            option2.textContent = branch;
+            clearBranchSelect.appendChild(option2);
+        });
+        selectAllBranches();
+    }
+
+    function selectAllBranches() {
+        Array.from(branchMultiSelect.options).forEach(option => {
+            option.selected = true;
+        });
+        updateCurrentFilters();
+    }
+    function selectAllPeriods() {
+        Array.from(periodMultiSelect.options).forEach(option => {
+            option.selected = true;
+        });
+        updateCurrentFilters();
+    }
+    function updateCurrentFilters() {
+        currentFilters.branches = Array.from(branchMultiSelect.selectedOptions).map(opt => opt.value);
+        currentFilters.periods = Array.from(periodMultiSelect.selectedOptions).map(opt => opt.value);
+        currentFilters.startDate = startDateInput.valueAsDate;
+        currentFilters.endDate = endDateInput.valueAsDate;
+        if (currentFilters.endDate) currentFilters.endDate.setHours(23,59,59,999);
+    }
+    function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
+    function getFilteredReports() {
+        return allReports.filter(r => {
+            if (currentFilters.startDate && currentFilters.endDate) {
+                const reportDate = r.timestamp;
+                if (reportDate < currentFilters.startDate || reportDate > currentFilters.endDate) return false;
+            }
+            if (currentFilters.periods.length > 0 && !currentFilters.periods.includes('all')) {
+                if (!currentFilters.periods.includes(r.period)) return false;
+            }
+            if (currentFilters.branches.length > 0) {
+                const hasMatchingBranch = r.data.some(branchData => currentFilters.branches.includes(branchData.branch));
+                if (!hasMatchingBranch) return false;
+            }
+            return true;
+        });
+    }
+    function calculateConsolidatedStatus(reports) {
+        const consolidatedStatus = {};
+        reports.forEach(rep => {
+            rep.data.forEach(branchData => {
+                const branchName = branchData.branch;
+                if (currentFilters.branches.length > 0 && !currentFilters.branches.includes(branchName)) return;
+                if (!consolidatedStatus[branchName]) {
+                    consolidatedStatus[branchName] = {
+                        total_cameras: branchData.total_cameras,
+                        cameras: {}
+                    };
+                    for (let i = 1; i <= branchData.total_cameras; i++) {
+                        consolidatedStatus[branchName].cameras[`Camera ${i}`] = "Online";
+                    }
+                }
+            });
+        });
+        reports.forEach(rep => {
+            rep.data.forEach(branchData => {
+                const branchName = branchData.branch;
+                if (currentFilters.branches.length > 0 && !currentFilters.branches.includes(branchName)) return;
+                branchData.cameras.forEach(cam => {
+                    if (cam.name === 'All Cameras' || cam.name === 'all-cameras') {
+                        if (cam.problem.toLowerCase().includes('offline')) {
+                            for (let i = 1; i <= branchData.total_cameras; i++) {
+                                consolidatedStatus[branchName].cameras[`Camera ${i}`] = cam.problem;
+                            }
+                        } else if (cam.problem === "Online") {
+                            for (let i = 1; i <= branchData.total_cameras; i++) {
+                                consolidatedStatus[branchName].cameras[`Camera ${i}`] = "Online";
+                            }
+                        }
+                    } else {
+                        consolidatedStatus[branchName].cameras[cam.name] = cam.problem;
+                    }
+                });
+            });
+        });
+        return consolidatedStatus;
+    }
+    function updateSummaryCounts(reports, consolidatedStatus) {
+        let totalOnline = 0, totalOffline = 0, totalReports = reports.length, totalBranches = new Set();
+        for (const branchName in consolidatedStatus) {
+            totalBranches.add(branchName);
+            const statusList = Object.values(consolidatedStatus[branchName].cameras);
+            const offlineCount = statusList.filter(s => s !== "Online").length;
+            totalOffline += offlineCount;
+            totalOnline += statusList.length - offlineCount;
+        }
+        onlineCountSpan.textContent = totalOnline;
+        offlineCountSpan.textContent = totalOffline;
+        reportsCountSpan.textContent = totalReports;
+        branchesCountSpan.textContent = totalBranches.size;
+    }
+    function renderSummary() {
+        const reports = getFilteredReports();
+        allConsolidatedStatus = calculateConsolidatedStatus(reports);
+        updateSummaryCounts(reports, allConsolidatedStatus);
+        let summary = {};
+        for (const branchName in allConsolidatedStatus) {
+            const statusList = Object.values(allConsolidatedStatus[branchName].cameras);
+            const offlineCount = statusList.filter(s => s !== "Online").length;
+            let problemCounts = {};
+            statusList.filter(s => s !== "Online").forEach(problem => {
+                problemCounts[problem] = (problemCounts[problem] || 0) + 1;
+            });
+            const totalCams = allConsolidatedStatus[branchName].total_cameras;
+            const onlineCount = totalCams - offlineCount;
+            summary[branchName] = {
+                total: totalCams,
+                online: onlineCount,
+                offline: offlineCount,
+                problems: problemCounts
+            };
+        }
+        let html = '';
+        if (Object.keys(summary).length === 0) {
+            html = '<em>No reports found for summary.</em>';
+        } else {
+            html = `<table class="clean-table">
+                <thead>
+                    <tr>
+                        <th>Branch</th>
+                        <th>Total Cameras</th>
+                        <th>Online</th>
+                        <th>Offline</th>
+                        <th>Breakdown</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+            for (const [branchName, stat] of Object.entries(summary)) {
+                let breakdownHtml = Object.entries(stat.problems).map(([problem, count]) => `${problem}: ${count}`).join(', ');
+                if (breakdownHtml === '') breakdownHtml = 'None';
+                html += `<tr>
+                    <td>${branchName}</td>
+                    <td><b>${stat.total}</b></td>
+                    <td class="status-online">${stat.online}</td>
+                    <td class="status-offline">${stat.offline}</td>
+                    <td>${breakdownHtml}</td>
+                </tr>`;
+            }
+            html += '</tbody></table>';
+        }
+        return html;
+    }
+    function renderReports() {
+        const reports = getFilteredReports();
+        const listDiv = document.getElementById('reports-list');
+        listDiv.innerHTML = '';
+        updateTableTitle();
+        allConsolidatedStatus = calculateConsolidatedStatus(reports);
+        updateSummaryCounts(reports, allConsolidatedStatus);
+        if (reports.length === 0) {
+            listDiv.innerHTML = `<em>No reports found for the selected filters.</em>`;
+            return;
+        }
+        if (isCompactView) {
+            listDiv.classList.add('compact-view');
+        } else {
+            listDiv.classList.remove('compact-view');
+        }
+        reports.forEach((r) => {
+            const date = new Date(r.timestamp);
+            let html = `<div class="report-block">
+                <div class="report-header">
+                    <h2>${capitalize(r.period)} Report</h2>
+                    <div class="report-meta">
+                        <div>Date: ${date.toLocaleDateString()}</div>
+                        <div>Shift: ${r.shift}</div>
+                        <div>Sender: ${r.sender}</div>
+                    </div>
+                </div>`;
+            r.data.forEach(branchData => {
+                if (currentFilters.branches.length > 0 && !currentFilters.branches.includes(branchData.branch)) return;
+                html += `<div style="margin-top:10px;">
+                    <h3>${branchData.branch}</h3>
+                    <p><b>Total Cameras:</b> ${branchData.total_cameras}</p>
+                    <table class="clean-table">
+                        <thead>
+                            <tr><th>Camera</th><th>Status</th><th>Date/Time</th><th>Remark</th></tr>
+                        </thead>
+                        <tbody>
+                        ${branchData.cameras.map(cam => {
+                            const statusClass = (cam.problem !== "Online") ? "status-offline" : "status-online";
+                            return `<tr>
+                                <td>${cam.name}</td>
+                                <td class="${statusClass}">${cam.problem}</td>
+                                <td>${cam.problem_time ? new Date(cam.problem_time).toLocaleString() : ""}</td>
+                                <td>${cam.remark || ""}</td>
+                            </tr>`;
+                        }).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+            });
+            html += `</div>`;
+            listDiv.innerHTML += html;
+        });
+    }
+    function updateTableTitle() {
+        let title = "CCTV Reports";
+        if (currentFilters.branches.length > 0) {
+            title += ` - ${currentFilters.branches.length} Branch${currentFilters.branches.length > 1 ? 'es' : ''}`;
+        }
+        if (currentFilters.periods.length > 0 && !(currentFilters.periods.length === 1 && currentFilters.periods[0] === 'all')) {
+            title += ` - ${currentFilters.periods.map(p => capitalize(p)).join(', ')}`;
+        }
+        if (currentFilters.startDate && currentFilters.endDate) {
+            title += ` - ${currentFilters.startDate.toLocaleDateString()} to ${currentFilters.endDate.toLocaleDateString()}`;
+        }
+        tableTitle.textContent = title;
+    }
+    function showCameraDetails(status) {
+        let cameraListHtml = "";
+        let foundCameras = [];
+        for (const branchName in allConsolidatedStatus) {
+            for (const camName in allConsolidatedStatus[branchName].cameras) {
+                if (status === 'Online' && allConsolidatedStatus[branchName].cameras[camName] === 'Online') {
+                    foundCameras.push({ branch: branchName, name: camName });
+                } else if (status !== 'Online' && allConsolidatedStatus[branchName].cameras[camName] !== 'Online') {
+                    foundCameras.push({ branch: branchName, name: camName, problem: allConsolidatedStatus[branchName].cameras[camName] });
+                }
+            }
+        }
+        if (foundCameras.length === 0) {
+            cameraListHtml = `<li>No cameras found.</li>`;
+        } else {
+            foundCameras.forEach(cam => {
+                cameraListHtml += `<li><b>${cam.name}</b> in <b>${cam.branch}</b>`;
+                if (cam.problem) cameraListHtml += ` (Status: ${cam.problem})`;
+                cameraListHtml += `</li>`;
+            });
+        }
+        modalTitle.textContent = `${status} Cameras`;
+        cameraList.innerHTML = cameraListHtml;
+        modal.style.display = "flex";
+    }
+    closeBtn.onclick = function() { modal.style.display = "none"; }
+    window.onclick = function(event) {
+        if (event.target === modal) modal.style.display = "none";
+    }
+    document.querySelector('.online-count').onclick = () => showCameraDetails('Online');
+    document.querySelector('.offline-count').onclick = () => showCameraDetails('Offline');
+    document.querySelector('.reports-count').onclick = () => {
+        modalTitle.textContent = "All Reports Summary";
+        let reportListHtml = "";
+        if (allReports.length === 0) {
+            reportListHtml = `<li>No reports found.</li>`;
+        } else {
+            allReports.forEach(report => {
+                const date = new Date(report.timestamp);
+                reportListHtml += `<li>
+                    <b>${capitalize(report.period)} Report</b> - 
+                    ${date.toLocaleDateString()} - 
+                    ${report.shift} Shift - 
+                    ${report.sender}
+                </li>`;
+            });
+        }
+        cameraList.innerHTML = reportListHtml;
+        modal.style.display = "flex";
+    };
+    document.querySelector('.branches-count').onclick = () => {
+        modalTitle.textContent = "All Branches";
+        let branchListHtml = "";
+        if (allBranches.size === 0) {
+            branchListHtml = `<li>No branches found.</li>`;
+        } else {
+            allBranches.forEach(branch => {
+                branchListHtml += `<li>${branch}</li>`;
+            });
+        }
+        cameraList.innerHTML = branchListHtml;
+        modal.style.display = "flex";
+    };
+    function exportFilteredPDF() {
+        window.jsPDF = window.jspdf.jsPDF;
+        const doc = new jsPDF('p', 'pt', 'a4');
+        const element = document.getElementById('reports-list');
+        const summaryTable = document.getElementById('summary-table');
+        doc.setFontSize(16);
+        doc.text("Bilo'S CCTV Report", doc.internal.pageSize.getWidth() / 2, 40, { align: "center" });
+        doc.setFontSize(10);
+        let filterText = "Filters: ";
+        if (currentFilters.branches.length > 0) filterText += `Branches: ${currentFilters.branches.join(', ')}. `;
+        if (currentFilters.periods.length > 0 && !(currentFilters.periods.length === 1 && currentFilters.periods[0] === 'all')) {
+            filterText += `Periods: ${currentFilters.periods.map(p => capitalize(p)).join(', ')}. `;
+        }
+        if (currentFilters.startDate && currentFilters.endDate) {
+            filterText += `Date: ${currentFilters.startDate.toLocaleDateString()} to ${currentFilters.endDate.toLocaleDateString()}.`;
+        }
+        const splitText = doc.splitTextToSize(filterText, doc.internal.pageSize.getWidth() - 40);
+        doc.text(splitText, 40, 60);
+        let yOffset = 60 + (splitText.length * 15);
+        const options = { scale: 2, useCORS: true, allowTaint: true, logging: false };
+        if (summaryTable.style.display !== 'none' && summaryTable.innerHTML.trim() !== '<em>No reports found for summary.</em>') {
+            html2canvas(summaryTable, options).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = doc.internal.pageSize.getWidth() - 40;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                doc.addImage(imgData, 'PNG', 20, yOffset, imgWidth, imgHeight);
+                yOffset += imgHeight + 20;
+                if (element.innerHTML.trim() !== '<em>No reports found.</em>' && element.children.length > 0) {
+                    doc.addPage();
+                    doc.html(element, {
+                        callback: function(pdf) {
+                            pdf.save("Bilo_CCTV_Report.pdf");
+                        },
+                        x: 10,
+                        y: 10,
+                        width: doc.internal.pageSize.getWidth() - 20,
+                        windowWidth: 800
+                    });
+                } else {
+                    doc.save("Bilo_CCTV_Report.pdf");
+                }
+            });
+        } else {
+            if (element.innerHTML.trim() === '<em>No reports found.</em>') {
+                alert("No reports to export.");
+                return;
+            }
+            doc.html(element, {
+                callback: function(pdf) {
+                    pdf.save("Bilo_CCTV_Report.pdf");
+                },
+                x: 20,
+                y: yOffset,
+                width: doc.internal.pageSize.getWidth() - 40,
+                windowWidth: 800
+            });
+        }
+    }
+    function exportTablePDF() {
+        window.jsPDF = window.jspdf.jsPDF;
+        const doc = new jsPDF('p', 'pt', 'a4');
+        const element = document.getElementById('reports-list');
+        if (element.innerHTML.trim() === '<em>No reports found.</em>') {
+            alert("No reports to export.");
+            return;
+        }
+        doc.setFontSize(16);
+        doc.text("Bilo'S CCTV Report - Table View", doc.internal.pageSize.getWidth() / 2, 40, { align: "center" });
+        doc.setFontSize(10);
+        let filterText = "Filters: ";
+        if (currentFilters.branches.length > 0) filterText += `Branches: ${currentFilters.branches.join(', ')}. `;
+        if (currentFilters.periods.length > 0 && !(currentFilters.periods.length === 1 && currentFilters.periods[0] === 'all')) {
+            filterText += `Periods: ${currentFilters.periods.map(p => capitalize(p)).join(', ')}. `;
+        }
+        if (currentFilters.startDate && currentFilters.endDate) {
+            filterText += `Date: ${currentFilters.startDate.toLocaleDateString()} to ${currentFilters.endDate.toLocaleDateString()}.`;
+        }
+        const splitText = doc.splitTextToSize(filterText, doc.internal.pageSize.getWidth() - 40);
+        doc.text(splitText, 40, 60);
+        doc.html(element, {
+            callback: function(pdf) {
+                pdf.save("Bilo_CCTV_Table_Report.pdf");
+            },
+            x: 20,
+            y: 60 + (splitText.length * 15),
+            width: doc.internal.pageSize.getWidth() - 40,
+            windowWidth: 800
+        });
+    }
+    document.getElementById('auto-summary-btn').onclick = function() {
+        document.getElementById('summary-table').innerHTML = renderSummary();
+        document.getElementById('summary-table').style.display = 'block';
+        document.getElementById('reports-list').innerHTML = '';
+    }
+    document.querySelectorAll('button[data-period]').forEach(btn => {
+        btn.onclick = function() {
+            document.querySelectorAll('button[data-period]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            Array.from(periodMultiSelect.options).forEach(option => {
+                option.selected = (option.value === btn.getAttribute('data-period'));
+            });
+            updateCurrentFilters();
+            document.getElementById('summary-table').style.display = 'none';
+            renderReports();
+        }
+    });
+    document.getElementById('apply-filters').onclick = function() {
+        updateCurrentFilters();
+        document.getElementById('summary-table').style.display = 'none';
+        renderReports();
+    };
+    document.getElementById('clear-filters').onclick = function() {
+        selectAllBranches();
+        selectAllPeriods();
+        const endDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - 30);
+        startDateInput.valueAsDate = startDate;
+        endDateInput.valueAsDate = endDate;
+        updateCurrentFilters();
+        renderReports();
+    };
+    document.getElementById('apply-date-filter').onclick = function() {
+        updateCurrentFilters();
+        renderReports();
+    };
+    document.getElementById('clear-date-filter').onclick = function() {
+        const endDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - 30);
+        startDateInput.valueAsDate = startDate;
+        endDateInput.valueAsDate = endDate;
+        updateCurrentFilters();
+        renderReports();
+    };
+    document.getElementById('select-all-branches').onclick = selectAllBranches;
+    document.getElementById('select-all-periods').onclick = selectAllPeriods;
+    document.getElementById('export-pdf-btn').onclick = exportFilteredPDF;
+    document.getElementById('export-table-pdf').onclick = exportTablePDF;
+    document.getElementById('clear-branch-btn').onclick = async function() {
+        const branchToClear = clearBranchSelect.value;
+        if (!branchToClear) {
+            alert("Please select a branch to clear.");
+            return;
+        }
+        if (confirm(`Are you sure you want to clear all reports for ${branchToClear}? This action cannot be undone.`)) {
+            try {
+                const batch = db.batch();
+                const reportsSnapshot = await db.collection("reports").get();
+                reportsSnapshot.docs.forEach(doc => {
+                    const reportData = doc.data();
+                    const updatedData = reportData.data.filter(branchData => branchData.branch !== branchToClear);
+                    if (updatedData.length === 0) {
+                        batch.delete(doc.ref);
+                    } else {
+                        batch.update(doc.ref, { data: updatedData });
+                    }
+                });
+                await batch.commit();
+                alert(`Reports for ${branchToClear} have been cleared successfully!`);
+                await loadDataAndRender();
+            } catch (e) {
+                console.error("Failed to clear reports:", e);
+                alert("An error occurred while clearing reports. Please check the console for details.");
+            }
+        }
+    };
+    toggleViewBtn.onclick = function() {
+        isCompactView = !isCompactView;
+        toggleViewBtn.textContent = isCompactView ? "Normal View" : "Compact View";
+        renderReports();
+    };
+    async function loadDataAndRender() {
+        allReports = await getReports();
+        populateBranchSelectors(allReports);
+        updateCurrentFilters();
+        renderReports();
+    }
+    loadDataAndRender();
+    document.getElementById('logout-btn').addEventListener('click', function() {
+        localStorage.removeItem('cctv_display_loggedIn');
+        localStorage.removeItem('cctv_display_username');
+        window.location.href = 'displaylogin.html';
+    });
+</script>
+</body>
+</html>
